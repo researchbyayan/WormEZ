@@ -27,3 +27,6 @@ electron/bin-win/
 tapir-helper/.venv-larva/
 tapir-helper/models/larva-rfdetr-small.pt
 tapir-helper/.venv
+native/*/target/
+.fast/
+tapir-helper/bin/

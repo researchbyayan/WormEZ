@@ -81,7 +81,7 @@ let trackingWorkerSource=null;
 ipcMain.handle('wormez:tracking-worker-source',async event=>{
   const owner=BrowserWindow.fromWebContents(event.sender),root=app.isPackaged?path.join(process.resourcesPath,'app'):path.join(__dirname,'..');
   if(!owner||event.senderFrame!==event.sender.mainFrame||event.sender.getURL().split('?')[0]!==pathToFileURL(path.join(root,'WormEZ.html')).href)throw new Error('Tracking workers are restricted to the WormEZ workspace');
-  trackingWorkerSource??=Promise.all(['opencv-4.13.0.js','anatomy.js','tracking.js','pass-core.js','pass-worker.js'].map(name=>fs.readFile(path.join(root,'lib',name),'utf8'))).then(sources=>sources.map(source=>source.replace(/^importScripts\([^\n]*\);$/m,'')).join('\n;\n')).catch(error=>{trackingWorkerSource=null;throw error;});
+  trackingWorkerSource??=Promise.all(['opencv-4.13.0.js','anatomy-wasm.js','anatomy.js','tracking.js','pass-core.js','pass-worker.js'].map(name=>fs.readFile(path.join(root,'lib',name),'utf8'))).then(sources=>sources.map(source=>source.replace(/^importScripts\([^\n]*\);$/m,'')).join('\n;\n')).catch(error=>{trackingWorkerSource=null;throw error;});
   return trackingWorkerSource;
 });
 

@@ -631,7 +631,8 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
 <button id="cameraBtn" hidden>Use Camera</button>
 
 <script src="./lib/opencv-4.13.0.js"></script>
-<script src="./lib/anatomy.js?v=20261109-thorough-fixes"></script>
+<script src="./lib/anatomy-wasm.js?v=20261130-rust"></script>
+<script src="./lib/anatomy.js?v=20261130-rust"></script>
 <script src="./lib/scale.js?v=20261108-dish"></script>
 <script src="./lib/selection.js?v=20261110-selection"></script>
 <script src="./lib/selection-editor.js?v=20261110-selection"></script>
@@ -929,18 +930,25 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   function updateView(){
     if(!S.loaded)return;
     const W=overC.width,H=overC.height,reviewingAway=!$('anchorReview').hidden&&S.proposals[S.proposalReviewIndex]?.frame!==S.currentFrame,p=S.track.find(p=>p.frame===S.currentFrame&&T.accepted(p))||S.keyframes.find(p=>p.frame===S.currentFrame&&p.origin==='manual')||(!reviewingAway?S.proposals.find(p=>p.frame===S.currentFrame):null),live=S.running?S.liveAnatomy:null;
-    let center=p?.anatomy?.center||(p?.origin==='manual'?p:null)||live?.center||(S.seedPos?.frame===S.currentFrame?S.seedPos:null),span=W,nearest=false;
+    const pend=S.pendingAnchor?.frame===S.currentFrame?S.pendingAnchor:null,vr=S.viewRect;
+    // A clicked pending anchor must not move the view under the cursor; a model-found one is brought into view.
+    const holdView=pend&&pend.source!=='model'&&vr&&pend.x>=vr.x&&pend.x<=vr.x+vr.w&&pend.y>=vr.y&&pend.y<=vr.y+vr.h;
+    if(holdView&&!S.pendingView)S.pendingView={x:vr.x+vr.w/2-(S.panOffset?.x||0),y:vr.y+vr.h/2-(S.panOffset?.y||0),z:S.zoomScale};
+    if(!pend)S.pendingView=null;
+    let center=(holdView?S.pendingView:pend)||p?.anatomy?.center||(p?.origin==='manual'?p:null)||live?.center||(S.seedPos?.frame===S.currentFrame?S.seedPos:null),span=W,nearest=false;
     if(!center&&S.viewMode==='follow'&&!S.running){let best=null,d=S.fps*2;for(const q of S.track)if(T.accepted(q)&&Math.abs(q.frame-S.currentFrame)<d){d=Math.abs(q.frame-S.currentFrame);best=q;}if(best){center=best.anatomy?.center||best;nearest=true;}}
     if(S.viewMode==='path'){
       const pts=S.track.filter(T.accepted);
       if(pts.length){const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);center={x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2};span=Math.max(Math.max(...xs)-Math.min(...xs)+S.larvaLen*3,(Math.max(...ys)-Math.min(...ys)+S.larvaLen*3)*W/H);}
     }else if(S.viewMode==='follow'&&center)span=Math.max(40,(p?.anatomy?.length||live?.length||S.larvaLen||20)*4*W/H);
-    if(S.viewMode==='full')center={x:W/2,y:H/2};
+    if(S.viewMode==='full'&&!(pend&&!holdView))center=holdView?S.pendingView:{x:W/2,y:H/2};
     $('viewNote').textContent=S.viewMode==='follow'&&nearest?'Not tracked here · centered on nearest tracked frame':S.viewMode==='follow'&&!center?'Tracking unavailable · full frame shown':'';
     // Never pan toward an unverified prediction during a gap.
     const reliable=!!center;if(!center)center={x:W/2,y:H/2};
     const fitted=Math.min(16,Math.max(1,W/span));
-    const z=S.autoZoom?fitted:Math.min(16,Math.max(1,S.zoomScale||1));
+    let z=holdView&&S.pendingView?S.pendingView.z:S.autoZoom?fitted:Math.min(16,Math.max(1,S.zoomScale||1));
+    if(S.viewMode==='full'&&pend&&!holdView)z=1;
+    if(pend&&S.panOffset&&(S.panOffset.x||S.panOffset.y)){const pw=W/z,ph=H/z,cx=center.x+S.panOffset.x,cy=center.y+S.panOffset.y;if(Math.abs(pend.x-cx)>pw*.42||Math.abs(pend.y-cy)>ph*.42)S.panOffset={x:0,y:0};}
     S.zoomScale=z;
     if(S.viewMode==='follow'&&playback&&reliable&&S.followCenter){if(S.followFrame===S.currentFrame)center=S.followCenter;else if(S.followFrame===S.currentFrame-1)center={x:S.followCenter.x*.65+center.x*.35,y:S.followCenter.y*.65+center.y*.35};}
     S.followCenter=reliable?center:null;S.followFrame=S.currentFrame;
@@ -977,10 +985,10 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     syncAimCursor();
     redrawOverlay();
   }
-  function beginPendingAnchor(frame,x,y){
+  function beginPendingAnchor(frame,x,y,source='click'){
     if(video.seeking)return;
     if(S.running&&!activeJob?.paused)return;
-    S.pendingAnchor={frame,x,y};
+    S.pendingAnchor={frame,x,y,source};S.pendingView=null;
     els.canvasWrap.classList.add('pointer-active','has-pending-anchor');
     if(els.pointerHint)els.pointerHint.textContent=`Pending anchor · frame ${frame} · confirm with ✓ or cancel with ×`;
     if(els.pointerConfirm)els.pointerConfirm.disabled=false;if(els.pointerCancel)els.pointerCancel.disabled=false;
@@ -1015,6 +1023,14 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   // Find larva: run the local larva model on the current frame and propose ONLY its highest-scoring detection
   // as a pending anchor. The user confirms (✓) or cancels (×); nothing is placed automatically.
   let larvaRequest=0;
+  // Known larva positions near this frame (manual anchors first, then accepted track) for the ranker's motion check.
+  function larvaContext(frame){
+    const win=Math.max(1,(S.fps||30)*10),pts=[];
+    for(const k of S.keyframes)if(k.origin==='manual'&&Math.abs(k.frame-frame)<=win)pts.push({x:k.x,y:k.y,dframe:k.frame-frame});
+    for(const q of S.track)if(T.accepted(q)&&Math.abs(q.frame-frame)<=win){const c=q.anatomy?.center||q;pts.push({x:c.x,y:c.y,dframe:q.frame-frame});}
+    pts.sort((a,b)=>Math.abs(a.dframe)-Math.abs(b.dframe));
+    return {known:pts.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)).slice(0,6),larva_len:Number.isFinite(S.larvaLen)&&S.larvaLen>0?S.larvaLen:null,fps:S.fps||30};
+  }
   $('findLarva').onclick=async()=>{
     if(!S.loaded||S.running||S.pendingAnchor)return;
     const desktop=window.wormezDesktop,btn=$('findLarva'),clip=S.clipId,frame=S.currentFrame,id=++larvaRequest;
@@ -1023,11 +1039,11 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     try{
       const st=await desktop.larvaStatus();if(!st.available)throw new Error(st.reason||'Larva model not installed');
       await seekAsync(frame);drawFrame();const image=frameC.toDataURL('image/jpeg',.92).split(',')[1];
-      const res=await desktop.larvaDetect({image});
+      const res=await desktop.larvaDetect({image,context:larvaContext(frame)});
       if(id!==larvaRequest||clip!==S.clipId||frame!==S.currentFrame||S.running)return;
-      if(!res.best)throw new Error('No larva found with enough confidence in this frame. Place the anchor manually.');
-      beginPendingAnchor(frame,res.best.x,res.best.y);
-      if(els.pointerHint)els.pointerHint.textContent=`Larva found (${Math.round(res.best.confidence*100)}%) · confirm with ✓ or cancel with ×`;
+      if(!res.best)throw new Error(res.candidates?.length?`The model's best guess (${res.candidates[0].reason}) doesn't fit this frame's nearby anchors. Place the anchor manually.`:'No larva found with enough confidence in this frame. Place the anchor manually.');
+      beginPendingAnchor(frame,res.best.x,res.best.y,'model');
+      if(els.pointerHint)els.pointerHint.textContent=`Larva found (${Math.round(res.best.confidence*100)}%)${res.ambiguous?' · another likely spot exists, check it':''} · confirm with ✓ or cancel with ×`;
     }catch(error){if(id===larvaRequest)reportError(error,'Larva detection');}
     finally{if(id===larvaRequest){btn.innerHTML=label;btn.disabled=!S.loaded||S.running;}}
   };
