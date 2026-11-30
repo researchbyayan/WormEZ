@@ -1194,3 +1194,7 @@ html.react-ui .selected-anchor-card.dock-top{top:12px!important;bottom:auto!impo
 .update-card div{display:flex;justify-content:flex-end;gap:8px}.update-card progress{width:100%;height:6px;accent-color:var(--accent)}
 .update-card button{height:30px;padding:0 12px;border-radius:999px;font:500 12px var(--sans);cursor:pointer}
 .update-later{background:transparent;border:1px solid var(--rule-strong);color:var(--ink)}.update-go{background:var(--accent);border:0;color:#fff}
+/* Find larva: full-width row directly under Place Anchor in the View & Anchors rail. */
+html.react-ui .video-view-tools #findLarva{order:-1;flex:1 1 100%;width:100%;justify-content:flex-start;white-space:nowrap}
+html.react-ui .video-view-tools .timeline-anchor-actions{flex-wrap:wrap}
+html.react-ui .video-view-tools #findLarva{grid-column:1/-1;font-size:12px!important;overflow:visible}

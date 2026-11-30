@@ -162,6 +162,9 @@ async function ensureTapir(){
 }
 ipcMain.handle('wormez:petri-status',async()=>{await ensureTapir();const r=await fetch(TAPIR_URL+'/petri/status');return r.json();});
 ipcMain.handle('wormez:petri-detect',async(_e,body)=>{await ensureTapir();const r=await fetch(TAPIR_URL+'/petri/detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const result=await r.json();if(!r.ok)throw new Error(result.error||'Dish detection failed');return result;});
+// Larva detector (RF-DETR, served by the same local helper; returns only the highest-scoring detection).
+ipcMain.handle('wormez:larva-status',async()=>{try{await ensureTapir();const r=await fetch(TAPIR_URL+'/larva/status');return r.json();}catch(e){return {available:false,reason:e.message};}});
+ipcMain.handle('wormez:larva-detect',async(_e,body)=>{await ensureTapir();const r=await fetch(TAPIR_URL+'/larva/detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const res=await r.json();if(!r.ok)throw new Error(res.error||'Larva detection failed');return res;});
 ipcMain.handle('wormez:tapir-status',()=>ensureTapir().catch(e=>({available:false,reason:e.message})));
 ipcMain.handle('wormez:tapir-track',async(_e,body)=>{
   const r=await fetch(TAPIR_URL+'/tapir/track',{method:'POST',headers:{'Content-Type':'application/json'},body});

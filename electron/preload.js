@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('wormezDesktop',{
   convertVideo:path=>ipcRenderer.invoke('wormez:convert-video',{path}),
   petriStatus:()=>ipcRenderer.invoke('wormez:petri-status'),
   petriDetect:body=>ipcRenderer.invoke('wormez:petri-detect',body),
+  larvaStatus:()=>ipcRenderer.invoke('wormez:larva-status'),
+  larvaDetect:body=>ipcRenderer.invoke('wormez:larva-detect',body),
   tapirStatus:()=>ipcRenderer.invoke('wormez:tapir-status'),
   tapirTrack:body=>ipcRenderer.invoke('wormez:tapir-track',body),
   windowState:()=>ipcRenderer.invoke('wormez:window-state'),

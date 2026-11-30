@@ -22,3 +22,8 @@ electron/node_modules
 undefined
 .cache/
 electron/bin-win/
+
+# Larva detector runtime and weights (127 MB, over GitHub limit; from Roboflow project wormez-larva-detection, model rfdetr-small-t1)
+tapir-helper/.venv-larva/
+tapir-helper/models/larva-rfdetr-small.pt
+tapir-helper/.venv

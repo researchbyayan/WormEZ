@@ -11,6 +11,7 @@ from pathlib import Path
 import sys
 import threading
 import petri_detector
+import larva_detector
 
 import cv2
 import numpy as np
@@ -98,6 +99,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(403)
         elif self.path == "/petri/status":
             self.json(200, petri_detector.status())
+        elif self.path == "/larva/status":
+            self.json(200, larva_detector.status())
         elif self.path == "/tapir/status":
             self.json(200, {"available": (MODEL_DIR / "tapir_checkpoint_panning.pt").is_file(),
                             "maxFrames": MAX_FRAMES, "purpose": "search hints only"})
@@ -112,7 +115,7 @@ class Handler(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
-        if not self.allowed() or self.path not in ("/tapir/track", "/petri/detect"):
+        if not self.allowed() or self.path not in ("/tapir/track", "/petri/detect", "/larva/detect"):
             self.send_error(403)
             return
         try:
@@ -120,7 +123,7 @@ class Handler(SimpleHTTPRequestHandler):
             if count <= 0 or count > MAX_BODY:
                 raise ValueError("Interval data exceeds the 24 MB limit")
             payload = json.loads(self.rfile.read(count))
-            self.json(200, petri_detector.predict(payload) if self.path == "/petri/detect" else predict(payload))
+            self.json(200, petri_detector.predict(payload) if self.path == "/petri/detect" else larva_detector.predict(payload) if self.path == "/larva/detect" else predict(payload))
         except (ValueError, json.JSONDecodeError) as exc:
             self.json(400, {"error": str(exc)})
         except Exception as exc:

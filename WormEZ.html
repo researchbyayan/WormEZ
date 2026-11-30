@@ -428,7 +428,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
         <div class="review-controls"><div class="setup-actions"><button class="btn primary pill" id="acceptReviewAnchor"><i class="fas fa-check" aria-hidden="true"></i> Correct</button><button class="btn pill" id="adjustReviewAnchor"><i class="fas fa-crosshairs" aria-hidden="true"></i> Fix anchor</button><button class="btn ghost pill" id="unavailableReviewAnchor"><i class="fas fa-eye-slash" aria-hidden="true"></i> Larva unavailable</button></div><div class="setup-actions"><button class="btn ghost pill" id="previousReviewAnchor"><i class="fas fa-arrow-left" aria-hidden="true"></i> Back</button><button class="btn pill" id="nextReviewAnchor">Next <i class="fas fa-arrow-right" aria-hidden="true"></i></button><button class="btn primary pill" id="finishAnchorReview" hidden>Finish review</button></div></div>
       </section></div>
       <div class="transport player-controls" role="group" aria-label="Video playback controls">
-        <div class="timeline-row"><div class="timeline-wrap"><div id="anchorMarkers" aria-label="Anchor markers"></div><input type="range" class="scrubber" id="scrubber" min="0" max="100" value="0" step="1" disabled aria-label="Frame scrubber"></div><div class="timeline-anchor-actions"><button class="btn ghost icon" id="previousTimelineAnchor" type="button" title="Previous anchor" aria-label="Previous anchor" disabled><i class="fas fa-chevron-left" aria-hidden="true"></i></button><button class="btn ghost pill timeline-place" id="pointerPlaceAnchor" type="button" title="Place an anchor at the current frame" aria-label="Place an anchor"><span class="anchor-symbol" aria-hidden="true"></span> Place anchor</button><button class="btn ghost icon" id="nextTimelineAnchor" type="button" title="Next anchor" aria-label="Next anchor" disabled><i class="fas fa-chevron-right" aria-hidden="true"></i></button></div></div>
+        <div class="timeline-row"><div class="timeline-wrap"><div id="anchorMarkers" aria-label="Anchor markers"></div><input type="range" class="scrubber" id="scrubber" min="0" max="100" value="0" step="1" disabled aria-label="Frame scrubber"></div><div class="timeline-anchor-actions"><button class="btn ghost icon" id="previousTimelineAnchor" type="button" title="Previous anchor" aria-label="Previous anchor" disabled><i class="fas fa-chevron-left" aria-hidden="true"></i></button><button class="btn ghost pill timeline-place" id="pointerPlaceAnchor" type="button" title="Place an anchor at the current frame" aria-label="Place an anchor"><span class="anchor-symbol" aria-hidden="true"></span> Place anchor</button><button class="btn ghost pill timeline-place" id="findLarva" type="button" title="Find the larva in this frame with the larva model and propose one anchor" aria-label="Find larva" disabled><i class="fas fa-crosshairs" aria-hidden="true"></i> Find larva</button><button class="btn ghost icon" id="nextTimelineAnchor" type="button" title="Next anchor" aria-label="Next anchor" disabled><i class="fas fa-chevron-right" aria-hidden="true"></i></button></div></div>
         <output id="playerTime" aria-label="Playback time">0:00 / 0:00</output>
         <button class="btn ghost pill frame-step" id="prevBtn" disabled aria-label="Previous frame; hold to scrub backward" title="Previous frame · hold to scrub backward"><i class="fas fa-step-backward" aria-hidden="true"></i><span aria-hidden="true">Prev −1 frame</span></button>
         <button class="btn pill" id="playBtn" disabled title="Play or pause the video"><i class="fas fa-play" aria-hidden="true"></i><span class="sr-only">Play ▶</span></button>
@@ -1012,6 +1012,25 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     setPointerMode(next);
   };
   for(const [id,key] of [['toggleHct','showHCT'],['toggleOutline','showOutline']])$(id).onclick=()=>{S[key]=!S[key];$(id).setAttribute('aria-pressed',String(S[key]));redrawOverlay();};
+  // Find larva: run the local larva model on the current frame and propose ONLY its highest-scoring detection
+  // as a pending anchor. The user confirms (✓) or cancels (×); nothing is placed automatically.
+  let larvaRequest=0;
+  $('findLarva').onclick=async()=>{
+    if(!S.loaded||S.running||S.pendingAnchor)return;
+    const desktop=window.wormezDesktop,btn=$('findLarva'),clip=S.clipId,frame=S.currentFrame,id=++larvaRequest;
+    if(!desktop?.larvaDetect){reportError(new Error('Larva detection needs the WormEZ desktop app.'),'Larva detection');return;}
+    pauseVideo();setPointerMode('navigate');btn.disabled=true;const label=btn.innerHTML;btn.innerHTML='<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Finding…';
+    try{
+      const st=await desktop.larvaStatus();if(!st.available)throw new Error(st.reason||'Larva model not installed');
+      await seekAsync(frame);drawFrame();const image=frameC.toDataURL('image/jpeg',.92).split(',')[1];
+      const res=await desktop.larvaDetect({image});
+      if(id!==larvaRequest||clip!==S.clipId||frame!==S.currentFrame||S.running)return;
+      if(!res.best)throw new Error('No larva found with enough confidence in this frame. Place the anchor manually.');
+      beginPendingAnchor(frame,res.best.x,res.best.y);
+      if(els.pointerHint)els.pointerHint.textContent=`Larva found (${Math.round(res.best.confidence*100)}%) · confirm with ✓ or cancel with ×`;
+    }catch(error){if(id===larvaRequest)reportError(error,'Larva detection');}
+    finally{if(id===larvaRequest){btn.innerHTML=label;btn.disabled=!S.loaded||S.running;}}
+  };
   $('pointerPlaceAnchor').onclick=()=>{
     if(!S.loaded||S.pendingAnchor)return;
     if(S.pointerMode==='place-anchor'){
@@ -2091,6 +2110,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     els.scrubber.disabled=playBtn.disabled;
     pauseBtn.disabled=!S.running;
     $('pointerPlaceAnchor').disabled=!S.loaded||busy;
+    $('findLarva').disabled=!S.loaded||busy||!!S.pendingAnchor||!window.wormezDesktop?.larvaDetect;
     updateAnchorJumpButtons();
     for(const id of ['fpsIn','calibBtn','maxStep']) $(id).disabled=busy;
     els.fpsIn.disabled=els.calibBtn.disabled=S.running;
