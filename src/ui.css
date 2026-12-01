@@ -1198,3 +1198,30 @@ html.react-ui .selected-anchor-card.dock-top{top:12px!important;bottom:auto!impo
 html.react-ui .video-view-tools #findLarva{order:-1;flex:1 1 100%;width:100%;justify-content:flex-start;white-space:nowrap}
 html.react-ui .video-view-tools .timeline-anchor-actions{flex-wrap:wrap}
 html.react-ui .video-view-tools #findLarva{grid-column:1/-1;font-size:12px!important;overflow:visible}
+
+/* Launch polish (2026-12-01): labelled Pan, labelled placement commit row, Reset Clip spacing. */
+html.react-ui .video-view-tools .pointer-dock{display:flex;flex-direction:row!important;flex-wrap:wrap!important;gap:4px}
+html.react-ui .video-view-tools .pointer-dock::after{display:none!important}
+html.react-ui .video-view-tools .pointer-dock > *{flex:1 1 100%}
+html.react-ui .video-view-tools #pointerPan{display:flex;justify-content:flex-start;gap:0;padding:0 9px!important;min-height:30px}
+html.react-ui .video-view-tools .btn > i.fas{width:14px;text-align:center;flex:none}
+html.react-ui .video-view-tools #pointerPan.pointer-mode{background:var(--accent-soft)!important}
+html.react-ui .stage:has(.canvas-wrap.has-pending-anchor) .video-view-tools .pointer-dock .btn.icon.pointer-commit{display:inline-flex!important;flex:1 1 40%;width:auto;min-width:0;justify-content:center;gap:4px;font-size:10px;padding:4px}
+html.react-ui .player-controls .player-secondary #resetBtn i{margin:0}
+html.react-ui .player-controls .player-secondary #resetBtn > span{display:inline;margin-left:2px}
+/* The stage is sticky, so it must fit the window or its bottom (Confirm Anchor) can never be scrolled into view. */
+html.react-ui .workspace > .panel.stage:not(:fullscreen) > .canvas-wrap{height:min(468px,calc(100vh - 420px))!important;min-height:min(468px,calc(100vh - 420px))!important}
+html.react-ui .player-controls .player-secondary{gap:8px}
+html.react-ui .player-controls .player-secondary .playback-speed{display:grid!important;place-items:center!important;width:30px!important;height:28px;padding:0!important;margin:0!important}
+html.react-ui .player-controls .playback-speed select{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;padding:0!important}
+html.react-ui .player-controls .player-secondary .playback-speed i{position:static!important;margin:0!important;transform:none!important;font-size:14px}
+html.react-ui .stage:fullscreen > .canvas-wrap{display:flex!important;align-items:center;justify-content:center;width:100%!important;margin:0 auto}
+/* A sticky stage taller than the window hides its own bottom; let it scroll with the page instead. */
+html.react-ui .workspace > .stage:not(:fullscreen){position:relative!important;top:auto!important}
+/* Pan and the placement Cancel/Save share the rail's button shape (same as Fit Frame / Find Larva). */
+html.react-ui .video-view-tools .pointer-dock,html.react-ui .video-view-tools .pointer-dock::before,html.react-ui .video-view-tools .pointer-dock::after{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:0!important}
+html.react-ui .video-view-tools #pointerPan{border:1px solid transparent!important;background:transparent!important;box-shadow:none!important;border-radius:999px!important;height:30px!important}
+html.react-ui .video-view-tools #pointerPan:hover:not(:disabled),html.react-ui .video-view-tools #pointerPan.pointer-mode{background:var(--accent-soft)!important;border-color:color-mix(in srgb,var(--accent) 35%,transparent)!important}
+html.react-ui .stage:has(.canvas-wrap.has-pending-anchor) .video-view-tools .pointer-dock .btn.icon.pointer-commit{height:28px!important;min-height:28px!important;border-radius:999px!important;border:1px solid var(--rule-strong)!important;box-shadow:none!important;padding:0 8px!important;font-size:10px!important;align-items:center}
+html.react-ui .stage:has(.canvas-wrap.has-pending-anchor) .video-view-tools .pointer-dock #pointerConfirm{border-color:var(--accent)!important}
+html.react-ui .video-view-tools .pointer-commit::before,html.react-ui .video-view-tools .pointer-commit::after{display:none!important}

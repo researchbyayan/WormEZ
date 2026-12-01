@@ -439,11 +439,11 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
         <button class="btn ghost pill" id="expandVideo" type="button" disabled aria-label="Maximize video" title="Maximize video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
       </div>
       <div class="pointer-dock" id="pointerDock" aria-label="Video pointer controls">
-          <button class="btn ghost" id="pointerPan" type="button" title="Pan view" aria-label="Pan view"><i class="fas fa-hand-paper" aria-hidden="true"></i></button>
+          <button class="btn ghost" id="pointerPan" type="button" title="Pan view" aria-label="Pan view"><i class="fas fa-hand-paper" aria-hidden="true"></i> Pan</button>
           <span class="pointer-hint" id="pointerHint">Select an anchor or drag to pan</span>
           <div class="display-toggles" role="group" aria-label="Video overlays"><button class="btn ghost" id="toggleHct" type="button" aria-pressed="true" title="Show or hide head, center, and tail markers">H/C/T</button><button class="btn ghost" id="toggleOutline" type="button" aria-pressed="true" title="Show or hide the white body outline and centerline">Outline</button></div>
-          <button class="btn ghost icon pointer-commit" id="pointerCancel" type="button" title="Cancel placement" aria-label="Cancel placement"><i class="fas fa-times" aria-hidden="true"></i></button>
-          <button class="btn primary icon pointer-commit" id="pointerConfirm" type="button" title="Save placement" aria-label="Save placement"><i class="fas fa-check" aria-hidden="true"></i></button>
+          <button class="btn ghost icon pointer-commit" id="pointerCancel" type="button" title="Cancel placement" aria-label="Cancel placement"><i class="fas fa-times" aria-hidden="true"></i><span>Cancel</span></button>
+          <button class="btn primary icon pointer-commit" id="pointerConfirm" type="button" title="Save placement" aria-label="Save placement"><i class="fas fa-check" aria-hidden="true"></i><span>Save</span></button>
         </div>
       <div class="transport zoom-tools"><select id="viewMode" hidden aria-hidden="true"><option value="full">Full video</option><option value="follow" selected>Follow larva</option><option value="path">Whole pathway</option></select><button class="btn ghost pill" id="fitFrame"><i class="fas fa-expand" aria-hidden="true"></i> Fit frame</button><button class="btn ghost pill" id="autoZoom"><i class="fas fa-magic" aria-hidden="true"></i> Auto-Zoom</button><button class="btn ghost pill" id="pathwayBtn" type="button" aria-pressed="false"><i class="fas fa-route" aria-hidden="true"></i> Pathway</button><label class="zoom-range">Zoom <button class="btn ghost icon" id="zoomOut" aria-label="Zoom out"><i class="fas fa-minus" aria-hidden="true"></i></button><input id="zoomLevel" title="Scroll to move the page. Pinch or hold Ctrl, Command or Option while scrolling to zoom." type="range" min="1" max="16" step="any" value="1" aria-label="Video magnification"><button class="btn ghost icon" id="zoomIn" aria-label="Zoom in"><i class="fas fa-plus" aria-hidden="true"></i></button><output id="zoomReadout">100%</output></label><span class="help" id="viewNote"></span></div>
       <div class="transport analysis-controls">
@@ -1532,7 +1532,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     // remains readable. Show only a manual correction on its own frame.
     const manualHere=S.keyframes.find(k=>k.origin==='manual'&&k.frame===S.currentFrame);
     if(manualHere){const r=5*U;octx.fillStyle=anchorColor(manualHere);octx.strokeStyle='#fff';octx.lineWidth=1.5*U;octx.fillRect(manualHere.x-r,manualHere.y-r,r*2,r*2);octx.strokeRect(manualHere.x-r,manualHere.y-r,r*2,r*2);}
-    if(S.pendingAnchor&&S.pendingAnchor.frame===S.currentFrame){const p=S.pendingAnchor,r=8*U;octx.save();octx.globalAlpha=.9;octx.strokeStyle='#fff';octx.lineWidth=2*U;octx.setLineDash([3*U,2*U]);octx.beginPath();octx.arc(p.x,p.y,r,0,Math.PI*2);octx.stroke();octx.setLineDash([]);octx.fillStyle='#f5c542';octx.beginPath();octx.arc(p.x,p.y,2.5*U,0,Math.PI*2);octx.fill();octx.restore();}
+    if(S.pendingAnchor&&S.pendingAnchor.frame===S.currentFrame){const p=S.pendingAnchor,r=14*U;octx.save();octx.globalAlpha=.95;octx.lineWidth=4*U;octx.strokeStyle='rgba(0,0,0,.45)';octx.beginPath();octx.arc(p.x,p.y,r,0,Math.PI*2);octx.stroke();octx.strokeStyle='#f5c542';octx.lineWidth=2*U;octx.setLineDash([4*U,3*U]);octx.beginPath();octx.arc(p.x,p.y,r,0,Math.PI*2);octx.stroke();octx.setLineDash([]);octx.beginPath();for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]]){octx.moveTo(p.x+a*(r+3*U),p.y+b*(r+3*U));octx.lineTo(p.x+a*(r+9*U),p.y+b*(r+9*U));}octx.stroke();octx.fillStyle='#f5c542';octx.beginPath();octx.arc(p.x,p.y,2.5*U,0,Math.PI*2);octx.fill();octx.restore();}
 
     if (S.seedPos && S.currentFrame===S.seedPos.frame && !manualHere && !S.track.length && !S.liveAnatomy) {
       octx.strokeStyle='#2f6fb0'; octx.lineWidth=1.5*U;
@@ -2100,7 +2100,8 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   document.addEventListener('fullscreenchange',()=>{
     const expanded=document.fullscreenElement===videoStage;
     expandVideo.setAttribute('aria-label',expanded?'Exit maximized video':'Maximize video');expandVideo.title=expandVideo.getAttribute('aria-label');expandVideo.innerHTML=expanded?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg>';
-    requestAnimationFrame(()=>{drawFrame();redrawOverlay();});
+    // Re-center for the new canvas size: drop any manual pan so the view follows the larva again.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{S.panOffset={x:0,y:0};try{updateView();}catch{}drawFrame();redrawOverlay();}));
   });
   function updatePlaybackTime(){
     const format=value=>{const seconds=Math.max(0,Math.floor(Number(value)||0)),hours=Math.floor(seconds/3600);return(hours?hours+':':'')+String(Math.floor(seconds/60)%60).padStart(hours?2:1,'0')+':'+String(seconds%60).padStart(2,'0');};
@@ -2541,7 +2542,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   let viewRefreshQueued=false;
   function queueViewRefresh(){if(viewRefreshQueued)return;viewRefreshQueued=true;requestAnimationFrame(()=>{viewRefreshQueued=false;try{redrawOverlay();}catch(e){}});}
   async function readFrame(job,f,reader=null,paint=true,region=null) {
-    if(reader){const pixels=await reader.read(f,job,region);await job.checkpoint();if(paint){S.currentFrame=f;fctx.putImageData(pixels,0,0);els.scrubber.value=f;els.frameNum.textContent=f;queueViewRefresh();}return pixels;}
+    if(reader){const pixels=await reader.read(f,job,region);await job.checkpoint();/* A region read is only a crop around the larva: never paste it over the full frame (it showed as a seam). */if(paint&&!region){S.currentFrame=f;fctx.putImageData(pixels,0,0);els.scrubber.value=f;els.frameNum.textContent=f;queueViewRefresh();}return pixels;}
     await job.checkpoint();
     await seekAsync(f);
     await job.checkpoint();
