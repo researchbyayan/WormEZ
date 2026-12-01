@@ -2,6 +2,7 @@
 //! skeleton path, endpoint extension, 21-point resampled midline. Same integer steps and visit order
 //! as the JS so results match (floating point to ~1e-9). No allocation-per-pixel, no recursion.
 use std::collections::HashMap;
+pub mod detect;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct P { pub x: f64, pub y: f64 }
@@ -119,6 +120,37 @@ static mut OUTPUT: [f64; 43] = [0.0; 43];
             Some((line, length)) => { let out = &mut *std::ptr::addr_of_mut!(OUTPUT); for (k, p) in line.iter().enumerate() { out[2 * k] = p.x; out[2 * k + 1] = p.y; } out[42] = length; 1 }
             None => 0,
         }
+    }
+}
+
+// ---- Detection ABI: write RGBA into rgba_ptr(w*h*4), call image_set(w,h) once per frame, then
+// segment_run() per threshold with 12 params in params_ptr(); results are read from seg_out_ptr().
+static mut RGBA: Vec<u8> = Vec::new();
+static mut IMAGE: Option<detect::Image> = None;
+static mut PARAMS: [f64; 12] = [0.0; 12];
+static mut SEG_OUT: Vec<f64> = Vec::new();
+
+#[no_mangle] pub extern "C" fn rgba_ptr(len: usize) -> *mut u8 { unsafe { let b = &mut *std::ptr::addr_of_mut!(RGBA); b.clear(); b.resize(len, 0); b.as_mut_ptr() } }
+#[no_mangle] pub extern "C" fn image_set(w: usize, h: usize) -> i32 {
+    unsafe { let b = std::mem::take(&mut *std::ptr::addr_of_mut!(RGBA)); if b.len() < w * h * 4 { return 0; }
+        *std::ptr::addr_of_mut!(IMAGE) = Some(detect::Image::new(w, h, b)); 1 }
+}
+#[no_mangle] pub extern "C" fn params_ptr() -> *mut f64 { unsafe { std::ptr::addr_of_mut!(PARAMS) as *mut f64 } }
+#[no_mangle] pub extern "C" fn seg_out_ptr() -> *const f64 { unsafe { (*std::ptr::addr_of!(SEG_OUT)).as_ptr() } }
+#[no_mangle] pub extern "C" fn seg_out_len() -> usize { unsafe { (*std::ptr::addr_of!(SEG_OUT)).len() } }
+/// params: threshold, dark, use_otsu, has_ref, ref_contrast, ref_length, ref_area, ref_r, ref_g, ref_b, has_crop(0/1), unused.
+/// crop (x,y,w,h) is passed through crop_set. Output per candidate: x,y,area,length,width,r,g,b,threshold,contrast,n,(px,py)*n.
+static mut CROP: Option<[f64; 4]> = None;
+#[no_mangle] pub extern "C" fn crop_set(on: i32, x: f64, y: f64, w: f64, h: f64) { unsafe { *std::ptr::addr_of_mut!(CROP) = if on != 0 { Some([x, y, w, h]) } else { None }; } }
+#[no_mangle] pub extern "C" fn segment_run() -> i32 {
+    unsafe {
+        let Some(img) = (*std::ptr::addr_of!(IMAGE)).as_ref() else { return -1 };
+        let q = *std::ptr::addr_of!(PARAMS);
+        let prm = detect::Params { threshold: q[0], dark: q[1] != 0.0, use_otsu: q[2] != 0.0, has_ref: q[3] != 0.0, ref_contrast: q[4], ref_length: q[5], ref_area: q[6], ref_colour: [q[7], q[8], q[9]], crop: *std::ptr::addr_of!(CROP) };
+        let cands = detect::segment(img, &prm);
+        let out = &mut *std::ptr::addr_of_mut!(SEG_OUT); out.clear();
+        for c in &cands { out.extend_from_slice(&[c.x, c.y, c.area, c.length, c.width, c.colour[0], c.colour[1], c.colour[2], c.threshold, c.contrast, c.outline.len() as f64]); for &(x, y) in &c.outline { out.push(x as f64); out.push(y as f64); } }
+        cands.len() as i32
     }
 }
 
