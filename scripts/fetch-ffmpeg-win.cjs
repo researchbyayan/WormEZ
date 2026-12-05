@@ -2,9 +2,9 @@
 // and extracts ffmpeg.exe, ffprobe.exe and the license into electron/bin-win (not committed: the files are large).
 // Usage: node scripts/fetch-ffmpeg-win.cjs   (needs `unzip`). The Windows build bundles electron/bin-win as bin.
 const fs=require('fs'),path=require('path'),crypto=require('crypto'),{execFileSync}=require('child_process');
-const TAG='autobuild-2026-11-12-15-40',NAME='ffmpeg-n8.1.3-35-gf1acb0a266-win64-lgpl-8.1';
+const TAG='autobuild-2026-12-04-12-45',NAME='ffmpeg-n8.1.4-3-gdda796fddf-win64-lgpl-8.1';
 const URL=`https://github.com/BtbN/FFmpeg-Builds/releases/download/${TAG}/${NAME}.zip`;
-const SHA256='f8cd2e3a9570cc0101876569f21f130f7741cc86a97476f98132cba9f610d906';
+const SHA256='c4b0c8d8e1b90861be009c3596c9b6f14299ba4cf99c643e3198e5def5d4c1bb';
 const out=path.join(__dirname,'..','electron','bin-win'),cache=path.join(__dirname,'..','.cache');
 (async()=>{
  fs.mkdirSync(cache,{recursive:true});const zip=path.join(cache,NAME+'.zip');
