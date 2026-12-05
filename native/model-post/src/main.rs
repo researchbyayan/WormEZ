@@ -1,0 +1,33 @@
+//! JSON-lines filter used by the Electron main process: one request per stdin line -> one reply per stdout line.
+//! `{"op":"rank", ...}` ranks larva detections; `{"op":"dish", ...}` fits the Petri dish rim to a segmentation mask.
+//! Requests without `op` are treated as `rank` (the original larva-rank protocol).
+use std::io::{BufRead, Write};
+use serde_json::{json, Value};
+
+fn handle(line: &str) -> Value {
+    let v: Value = match serde_json::from_str(line) { Ok(v) => v, Err(e) => return json!({ "error": e.to_string() }) };
+    let op = v.get("op").and_then(Value::as_str).unwrap_or("rank").to_string();
+    match op.as_str() {
+        "rank" => match serde_json::from_value::<model_post::rank::Request>(v) {
+            Ok(r) => serde_json::to_value(model_post::rank::rank(&r)).unwrap(),
+            Err(e) => json!({ "error": e.to_string() }),
+        },
+        "dish" => match serde_json::from_value::<model_post::dish::Request>(v) {
+            Ok(r) => match model_post::dish::fit(&r) { Ok(res) => serde_json::to_value(res).unwrap(), Err(e) => json!({ "error": e }) },
+            Err(e) => json!({ "error": e.to_string() }),
+        },
+        "version" => json!({ "version": env!("CARGO_PKG_VERSION"), "ops": ["rank", "dish"] }),
+        other => json!({ "error": format!("unknown op {other}") }),
+    }
+}
+
+fn main() {
+    let stdin = std::io::stdin();
+    let mut out = std::io::stdout().lock();
+    for line in stdin.lock().lines() {
+        let Ok(line) = line else { break };
+        if line.trim().is_empty() { continue; }
+        let _ = writeln!(out, "{}", handle(&line));
+        let _ = out.flush();
+    }
+}

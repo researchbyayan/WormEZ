@@ -1,8 +1,12 @@
 [package]
-name = "larva-rank"
-version = "0.1.0"
+name = "model-post"
+version = "0.2.0"
 edition = "2021"
-description = "WormEZ: rank larva-model detections against frame context (size, nearby anchors, motion limits)"
+description = "WormEZ: post-processing for the optional AI models (larva detection ranking, Petri dish rim fitting)"
+
+[[bin]]
+name = "wormez-post"
+path = "src/main.rs"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

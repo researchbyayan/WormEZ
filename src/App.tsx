@@ -7,6 +7,7 @@ import {derivePhase,getLegacy,phaseCopy} from './legacy';
 import {initialWorkflow,workflowReducer,type WorkflowPhase} from './workflow';
 import {WorkScrollbar} from './WorkScrollbar';
 import {UpdateCard} from './UpdateCard';
+import {AiModelsPrompt,AiModelsSection} from './AiModels';
 import './ui.css';
 import {BiologyScreensaver} from './BiologyScreensaver';
 import {FluidPanels} from './FluidPanels';
@@ -103,7 +104,7 @@ export default function App(){
   const [hoverStage,setHoverStage]=useState<number|null>(null);
   const [openedStage,setOpenedStage]=useState<number|null>(null);
   
-  const [settingsTab,setSettingsTab]=useState<'appearance'|'alerts'|'about'>('appearance');
+  const [settingsTab,setSettingsTab]=useState<'appearance'|'alerts'|'ai'|'about'>('appearance');
   const [theme,setTheme]=useState<Theme>(()=>{const saved=preference('wormez.theme','light');/* the boot script migrates the old 'system' default to light once */return saved==='light'||saved==='dark'?saved:'system'});
   const [screensaverSeconds,setScreensaverSeconds]=useState(()=>{
     const saved=Number(preference('wormez.screensaverSeconds','120'));
@@ -142,7 +143,7 @@ export default function App(){
   const stageNames=['Videos','Setup','Analyze','Results'];
   const previewStage=hoverStage??openedStage;
   return <>
-    <FluidPanels /><WorkspaceGlass enabled={glass} /><WorkScrollbar /><UpdateCard /><BiologyScreensaver enabled={factsEnabled} idleMs={screensaverSeconds*1000} />
+    <FluidPanels /><WorkspaceGlass enabled={glass} /><WorkScrollbar /><UpdateCard /><AiModelsPrompt /><BiologyScreensaver enabled={factsEnabled} idleMs={screensaverSeconds*1000} />
     <aside className={"app-sidebar"} aria-label="WormEZ workspace">
       <div className="sidebar-top"><div className="app-identity"><strong className="app-wordmark"><Wordmark /></strong><span className="app-tagline">Larval motion analysis</span></div><img className="collapsed-brand" src="./lib/wormez-mark.svg" alt="WormEZ" /></div>
       <div className="sidebar-label">Workspace</div>
@@ -160,7 +161,7 @@ export default function App(){
     </header>
     {settings&&<div className="settings-scrim" onMouseDown={e=>{if(e.target===e.currentTarget)setSettings(false)}}><section ref={settingsPanel} className="settings-modal" role="dialog" aria-modal="true" aria-label="Settings">
       <header><strong>Settings</strong><button type="button" className="settings-close" onClick={()=>setSettings(false)} aria-label="Close settings"><i className="fas fa-times" aria-hidden="true" /></button></header>
-      <div className="settings-layout"><nav aria-label="Settings sections"><button type="button" aria-current={settingsTab==='appearance'?'page':undefined} className={settingsTab==='appearance'?'selected':''} onClick={()=>setSettingsTab('appearance')}><i className="fas fa-palette" aria-hidden="true" /> Appearance</button><button type="button" aria-current={settingsTab==='alerts'?'page':undefined} className={settingsTab==='alerts'?'selected':''} onClick={()=>setSettingsTab('alerts')}><i className="far fa-bell" aria-hidden="true" /> Alerts</button><button type="button" aria-current={settingsTab==='about'?'page':undefined} className={settingsTab==='about'?'selected':''} onClick={()=>setSettingsTab('about')}><i className="fas fa-info-circle" aria-hidden="true" /> About</button></nav>
+      <div className="settings-layout"><nav aria-label="Settings sections"><button type="button" aria-current={settingsTab==='appearance'?'page':undefined} className={settingsTab==='appearance'?'selected':''} onClick={()=>setSettingsTab('appearance')}><i className="fas fa-palette" aria-hidden="true" /> Appearance</button><button type="button" aria-current={settingsTab==='alerts'?'page':undefined} className={settingsTab==='alerts'?'selected':''} onClick={()=>setSettingsTab('alerts')}><i className="far fa-bell" aria-hidden="true" /> Alerts</button><button type="button" aria-current={settingsTab==='ai'?'page':undefined} className={settingsTab==='ai'?'selected':''} onClick={()=>setSettingsTab('ai')}><i className="fas fa-brain" aria-hidden="true" /> AI Models</button><button type="button" aria-current={settingsTab==='about'?'page':undefined} className={settingsTab==='about'?'selected':''} onClick={()=>setSettingsTab('about')}><i className="fas fa-info-circle" aria-hidden="true" /> About</button></nav>
       <div className="settings-content">{settingsTab==='appearance'?<><h2>Appearance</h2><h3 className="settings-group-heading">Window and theme</h3><div className="settings-row"><div><strong>Window glass</strong><small>Lower to see more of the desktop behind the app.</small></div><label className="opacity-control"><input type="range" min={30} max={100} step={1} value={sidebarAlpha} onChange={e=>setSidebarAlpha(Number(e.target.value))} aria-label="Window opacity" /><output>{sidebarAlpha}%</output></label></div><div className="settings-row"><div><strong>Theme</strong><small>Choose the workspace colors.</small></div><div className="settings-options" role="group" aria-label="Appearance theme">{(['system','light','dark'] as const).map(choice=><button key={choice} type="button" aria-pressed={theme===choice} onClick={()=>setTheme(choice)}>{choice[0].toUpperCase()+choice.slice(1)}</button>)}</div></div><WindowSettings /><label className="settings-row settings-toggle"><span><strong>Glass surfaces</strong><small>Soft translucent controls around the video.</small></span><input type="checkbox" checked={glass} onChange={e=>setGlass(e.target.checked)} /></label><h3 className="settings-group-heading">When idle</h3><div className="settings-row"><div><strong>Science facts screensaver</strong><small>Click or press Esc to return.</small></div><div className="screensaver-settings"><button className="btn" type="button" onClick={()=>window.dispatchEvent(new Event('wormez:preview-screensaver'))}>Preview</button><label className="settings-toggle"><input type="checkbox" aria-label="Science facts screensaver" checked={factsEnabled} onChange={e=>{setFactsEnabled(e.target.checked);savePreference('wormez.biologyScreensaver',e.target.checked?'on':'off')}} /></label></div></div>
       <label className="settings-row"><span><strong>Screensaver timeout</strong><small>Time without activity before the screensaver starts.</small></span><select value={screensaverSeconds} disabled={!factsEnabled} onChange={event=>{
         const seconds=Number(event.target.value);
@@ -168,7 +169,7 @@ export default function App(){
         savePreference('wormez.screensaverSeconds',String(seconds));
       }}>
         {[120,300,600,900,1800].map(seconds=><option key={seconds} value={seconds}>{seconds/60+' minutes'}</option>)}
-      </select></label></>:settingsTab==='alerts'?<><h2>Alerts</h2><label className="settings-row settings-toggle"><span><strong>Attention sound</strong><small>Play a local tone when analysis needs your input.</small></span><input type="checkbox" checked={sound} onChange={e=>setSound(e.target.checked)} /></label></>:<AboutSection />}</div></div>
+      </select></label></>:settingsTab==='alerts'?<><h2>Alerts</h2><label className="settings-row settings-toggle"><span><strong>Attention sound</strong><small>Play a local tone when analysis needs your input.</small></span><input type="checkbox" checked={sound} onChange={e=>setSound(e.target.checked)} /></label></>:settingsTab==='ai'?<AiModelsSection />:<AboutSection />}</div></div>
     </section></div>}
     
     

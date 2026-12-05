@@ -27,6 +27,15 @@ jobs:
       - name: Install app dependencies
         run: npm ci
 
+      - name: Build the AI model post-processor (Rust)
+        shell: bash
+        run: |
+          cd native/model-post
+          cargo test --release --quiet
+          cargo build --release
+          mkdir -p ../../electron/bin-win
+          cp target/release/wormez-post.exe ../../electron/bin-win/
+
       - name: Verify app source
         run: |
           npm test

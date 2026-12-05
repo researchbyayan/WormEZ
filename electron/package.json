@@ -1,6 +1,6 @@
 {
   "name": "wormez",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "description": "Offline larval movement analysis desktop application",
   "main": "main.js",
   "scripts": {
@@ -27,7 +27,8 @@
       "video-edit-service.cjs",
       "video-edits.cjs",
       "updater.cjs",
-      "release-info.cjs"
+      "release-info.cjs",
+      "ai-models.cjs"
     ],
     "extraResources": [
       {
@@ -41,6 +42,20 @@
       {
         "from": "../dist-ui",
         "to": "app/dist-ui"
+      },
+      {
+        "from": "../tapir-helper",
+        "to": "app/tapir-helper",
+        "filter": [
+          "*.py",
+          "requirements-models.txt",
+          "TAPNET-LICENSE.txt",
+          "README.md",
+          "vendor/**/*.py",
+          "models/petri-config.json",
+          "models/weights.pt",
+          "models/README.md"
+        ]
       }
     ],
     "mac": {

@@ -1,0 +1,22 @@
+# WormEZ optional AI models: one Python 3.11 runtime for all three models (larva finder, dish finder,
+# motion hints). Installed by the app (Settings > AI Models) into its own folder; versions are pinned
+# because torch 2.2.2 is the last release with Intel Mac wheels. Ranking and rim fitting run in Rust
+# (native/model-post), so this runtime only does neural-network inference.
+torch==2.2.2
+torchvision==0.17.2
+numpy==1.26.4
+pillow==13.0.0
+opencv-python-headless==4.11.0.86
+# Larva finder (RF-DETR Small)
+rfdetr==1.5.2
+transformers==4.49.0
+peft==0.22.0
+supervision==0.32.3
+huggingface-hub==0.36.2
+safetensors==0.8.0
+# Dish finder (DeepLabV3+ / MobileNetV2)
+segmentation-models-pytorch==0.5.0
+timm==0.9.16
+# Motion hints (TAPIR)
+dm-tree==0.1.9
+einshape==1.0

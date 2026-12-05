@@ -1,4 +1,27 @@
-# User-started local TAPIR gap recovery
+# Optional AI models
+
+WormEZ works without these. **Settings > AI Models** (or the prompt shown on first launch and whenever
+Find Larva, Detect Dish or Recover Gaps needs them) installs them into
+`<app data>/WormEZ/AI Models` (`~/Library/Application Support/WormEZ/AI Models` on macOS):
+
+1. a private Python 3.11 runtime (python-build-standalone, pinned by SHA-256 in `electron/ai-models.cjs`);
+2. the packages in `requirements-models.txt` (one runtime for all three models);
+3. the larva finder weights (GitHub release `models-v1`) and the TAPIR checkpoint (Hugging Face),
+   both checked by SHA-256. The dish model (`models/weights.pt`) ships inside the app.
+
+About 1.6 GB on disk; afterwards everything runs offline. Python only runs the networks
+(`server.py` on 127.0.0.1:8765). Everything that decides what the app shows runs in Rust,
+`native/model-post` (`wormez-post` binary, built by `scripts/build-native.sh`):
+
+| Model | Python returns | Rust does |
+|---|---|---|
+| Larva finder (RF-DETR Small) | raw boxes and confidences | ranks them by size, shape and distance from nearby anchors |
+| Dish finder (DeepLabV3+) | the 416×416 dish mask | fills holes, fits the rim ellipse, rejects cropped or irregular dishes |
+| Motion hints (TAPIR) | point tracks | (checked by the app's existing tracking code) |
+
+In a source checkout the app also accepts a developer venv at `tapir-helper/.venv-models`
+(set `WORMEZ_NO_DEV_MODELS=1` to test the install flow instead).
+
 
 Double-click `../Launch WormEZ.command` to open WormEZ with the local model
 helper. Keep its Terminal window open while analyzing. This binds only to

@@ -143,34 +143,19 @@ ipcMain.handle('wormez:save-file', async (_event, {suggestedName,data}) => {
   return {saved:true,path:result.filePath};
 });
 
-// Motion-model (TAPIR) helper: started on demand from the project's tapir-helper runtime when it is installed.
-const TAPIR_URL='http://127.0.0.1:8765';
-let tapirChild=null,tapirStarting=null;
-function tapirRoot(){return app.isPackaged?path.join(process.resourcesPath,'app'):path.join(__dirname,'..');}
-async function tapirGet(){const r=await fetch(TAPIR_URL+'/tapir/status');if(!r.ok)throw new Error('helper status '+r.status);return r.json();}
-async function ensureTapir(){
-  try{return await tapirGet();}catch{}
-  if(!tapirStarting)tapirStarting=(async()=>{
-    const root=tapirRoot(),python=path.join(root,'tapir-helper','.venv','bin','python');
-    try{await fs.access(python);}catch{return {available:false,reason:'Motion model runtime is not installed'};}
-    tapirChild=spawn(python,[path.join(root,'tapir-helper','server.py')],{cwd:root,stdio:'ignore'});
-    tapirChild.on('exit',()=>{tapirChild=null;tapirStarting=null;});
-    for(let i=0;i<150;i++){await new Promise(r=>setTimeout(r,200));try{return await tapirGet();}catch{}}
-    return {available:false,reason:'Motion model helper did not start'};
-  })();
-  const status=await tapirStarting;if(!status.available)tapirStarting=null;return status;
-}
-ipcMain.handle('wormez:petri-status',async()=>{await ensureTapir();const r=await fetch(TAPIR_URL+'/petri/status');return r.json();});
-ipcMain.handle('wormez:petri-detect',async(_e,body)=>{await ensureTapir();const r=await fetch(TAPIR_URL+'/petri/detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const result=await r.json();if(!r.ok)throw new Error(result.error||'Dish detection failed');return result;});
-// Larva detector (RF-DETR, served by the same local helper; returns only the highest-scoring detection).
-ipcMain.handle('wormez:larva-status',async()=>{try{await ensureTapir();const r=await fetch(TAPIR_URL+'/larva/status');return r.json();}catch(e){return {available:false,reason:e.message};}});
-ipcMain.handle('wormez:larva-detect',async(_e,body)=>{await ensureTapir();const r=await fetch(TAPIR_URL+'/larva/detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const res=await r.json();if(!r.ok)throw new Error(res.error||'Larva detection failed');return res;});
-ipcMain.handle('wormez:tapir-status',()=>ensureTapir().catch(e=>({available:false,reason:e.message})));
-ipcMain.handle('wormez:tapir-track',async(_e,body)=>{
-  const r=await fetch(TAPIR_URL+'/tapir/track',{method:'POST',headers:{'Content-Type':'application/json'},body});
-  return {ok:r.ok,result:await r.json()};
-});
-app.on('will-quit',()=>{if(tapirChild)tapirChild.kill();});
+// Optional AI models: Python runs the networks, Rust (wormez-post) ranks detections and fits the dish rim.
+const aiModels=require('./ai-models.cjs').createAiModels({app,send:value=>{for(const w of BrowserWindow.getAllWindows())if(!w.isDestroyed())w.webContents.send('wormez:models-progress',value);}});
+ipcMain.handle('wormez:models-status',()=>aiModels.packStatus());
+ipcMain.handle('wormez:models-install',()=>aiModels.install());
+ipcMain.handle('wormez:models-cancel',()=>aiModels.cancel());
+ipcMain.handle('wormez:models-remove',async e=>{const win=BrowserWindow.fromWebContents(e.sender);const r=await dialog.showMessageBox(win,{type:'warning',buttons:['Remove','Cancel'],defaultId:1,cancelId:1,message:'Remove the AI models?',detail:'Find Larva, Petri dish detection and motion hints will stop working until you install them again. Your videos and results are not affected.'});if(r.response!==0)return aiModels.packStatus();return aiModels.remove();});
+ipcMain.handle('wormez:petri-status',()=>aiModels.modelStatus('/petri/status'));
+ipcMain.handle('wormez:petri-detect',(_e,body)=>aiModels.petriDetect(body));
+ipcMain.handle('wormez:larva-status',()=>aiModels.modelStatus('/larva/status'));
+ipcMain.handle('wormez:larva-detect',(_e,body)=>aiModels.larvaDetect(body));
+ipcMain.handle('wormez:tapir-status',()=>aiModels.modelStatus('/tapir/status'));
+ipcMain.handle('wormez:tapir-track',(_e,body)=>aiModels.tapirTrack(body));
+app.on('will-quit',()=>aiModels.shutdown());
 
 ipcMain.handle('wormez:window-state',e=>{const win=BrowserWindow.fromWebContents(e.sender);const prefs=readWindowPrefs();return {maximized:!!win&&isTrueMaximized(win),trueMaximize:!!prefs.trueMaximize};});
 ipcMain.handle('wormez:window-true-maximize',(e,on)=>{writeWindowPrefs({...readWindowPrefs(),trueMaximize:!!on});const win=BrowserWindow.fromWebContents(e.sender);if(win){if(!on&&win.isFullScreen())win.setFullScreen(false);win.setFullScreenable(!!on);}return !!on;});

@@ -1,4 +1,5 @@
-"""Offline CPU dish segmentation with user-supplied weights and confirmed rim fitting."""
+"""Offline CPU dish segmentation. Returns the dish mask at model resolution; the app fits the rim in
+Rust (native/model-post dish.rs) and the user confirms it."""
 import base64
 import importlib.util
 import io
@@ -8,11 +9,11 @@ import json
 import os
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
-MODEL_DIR = Path(__file__).parent / 'models'
+import model_paths
 _seg_model = None
 _lock = threading.Lock()
-PT_PATH = MODEL_DIR / 'weights.pt'
-CONFIG_PATH = MODEL_DIR / 'petri-config.json'
+PT_PATH = model_paths.weight('weights.pt')
+CONFIG_PATH = Path(__file__).parent / 'models' / 'petri-config.json'
 
 def segmentation_config():
     if not CONFIG_PATH.is_file():
@@ -51,16 +52,32 @@ def predict(payload):
     width, height = image.size
     if width * height > 20_000_000:
         raise ValueError('Calibration image dimensions are too large')
-    return predict_segmentation(image)
+    labels, cfg = segmentation_labels(image)
+    mask = (labels == cfg['dish_class']).astype(np.uint8)
+    out = {'mask': base64.b64encode(mask.tobytes()).decode('ascii'), 'mask_width': int(mask.shape[1]),
+           'mask_height': int(mask.shape[0]), 'width': width, 'height': height}
+    # The desktop app fits the rim itself (raw=True); the browser launcher gets the fitted rim from here.
+    return out if payload.get('raw') else fit_rim(out)
 
-def segmentation_mask(image):
+def fit_rim(mask_reply):
+    import subprocess
+    here = Path(__file__).resolve().parent
+    exe = 'wormez-post.exe' if os.name == 'nt' else 'wormez-post'
+    binary = next((p for p in (here / 'bin' / exe, here.parent / 'native' / 'model-post' / 'target' / 'release' / exe) if p.is_file()), None)
+    if binary is None:
+        raise ValueError('Dish rim fitting needs the wormez-post binary (scripts/build-native.sh)')
+    reply = subprocess.run([str(binary)], input=json.dumps({'op': 'dish', **mask_reply}) + '\n', capture_output=True, text=True, check=True)
+    result = json.loads(reply.stdout.splitlines()[0])
+    if 'error' in result:
+        raise ValueError(result['error'])
+    return result
+
+def segmentation_labels(image):
     global _seg_model
     import torch
     import segmentation_models_pytorch as smp
     import numpy as np
-    import cv2
     cfg = segmentation_config()
-    width, height = image.size
     resized = image.resize(tuple(cfg['input_size']))
     if cfg.get('grayscale'): resized = resized.convert('L').convert('RGB')
     pixels = np.asarray(resized, dtype=np.float32) / 255
@@ -72,34 +89,6 @@ def segmentation_mask(image):
             checkpoint = torch.load(PT_PATH, map_location='cpu', weights_only=True)
             model.load_state_dict({k.removeprefix('model.'): v for k, v in checkpoint['state_dict'].items()}, strict=True)
             _seg_model = model.eval()
-        model = _seg_model
         with torch.inference_mode():
-            labels = model(torch.from_numpy(pixels.transpose(2, 0, 1).copy())[None]).argmax(1)[0].numpy()
-    mask = cv2.resize((labels == cfg['dish_class']).astype(np.uint8), (width, height), interpolation=cv2.INTER_NEAREST)
-    return mask
-
-def predict_segmentation(image):
-    import cv2
-    import numpy as np
-    width, height = image.size
-    mask = segmentation_mask(image)
-    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-    boxes = []
-    reasons = []
-    for contour in contours:
-        area = cv2.contourArea(contour)
-        if area < width * height * .1 or len(contour) < 20:
-            reasons.append('No full dish-sized region was found. Use a frame that shows the whole dish.')
-            continue
-        (cx, cy), (a, b), angle = cv2.fitEllipse(contour)
-        if min(a, b) / max(a, b) < .65 or abs(np.pi*a*b/4-area)/area > .15: continue
-        x, y, w, h = cv2.boundingRect(contour)
-        if x <= 1 or y <= 1 or x+w >= width-1 or y+h >= height-1:
-            reasons.append('The dish boundary is cropped. Choose a frame showing the whole dish or mark a known diameter manually.')
-            continue
-        component = np.zeros_like(mask)
-        cv2.drawContours(component, [contour], -1, 1, cv2.FILLED)
-        raw_area = int(np.count_nonzero(mask & component))
-        boxes.append({'x': x, 'y': y, 'width': w, 'height': h, 'raw_mask_area': raw_area,
-                      'ellipse': {'x': cx, 'y': cy, 'width': a, 'height': b, 'angle': angle * np.pi / 180}})
-    return {'boxes': boxes, 'width': width, 'height': height, 'reason': reasons[0] if reasons and not boxes else ''}
+            labels = _seg_model(torch.from_numpy(pixels.transpose(2, 0, 1).copy())[None]).argmax(1)[0].numpy()
+    return labels, cfg

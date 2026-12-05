@@ -12,6 +12,7 @@ import sys
 import threading
 import petri_detector
 import larva_detector
+import model_paths
 
 import cv2
 import numpy as np
@@ -34,9 +35,9 @@ MAX_FRAMES = 120
 def get_model():
     global MODEL
     if MODEL is None:
-        checkpoint = MODEL_DIR / "tapir_checkpoint_panning.pt"
+        checkpoint = model_paths.weight("tapir_checkpoint_panning.pt")
         if not checkpoint.is_file():
-            raise FileNotFoundError("Bundled TAPIR checkpoint is missing")
+            raise FileNotFoundError("Motion model checkpoint is not installed")
         torch.set_num_threads(4)
         model = tapir_model.TAPIR(pyramid_level=0, extra_convs=False)
         model.load_state_dict(torch.load(checkpoint, map_location="cpu", weights_only=True))
@@ -99,10 +100,13 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(403)
         elif self.path == "/petri/status":
             self.json(200, petri_detector.status())
+        elif self.path == "/status":
+            self.json(200, {"larva": larva_detector.status(), "petri": petri_detector.status(),
+                            "tapir": {"available": model_paths.weight("tapir_checkpoint_panning.pt").is_file()}})
         elif self.path == "/larva/status":
             self.json(200, larva_detector.status())
         elif self.path == "/tapir/status":
-            self.json(200, {"available": (MODEL_DIR / "tapir_checkpoint_panning.pt").is_file(),
+            self.json(200, {"available": model_paths.weight("tapir_checkpoint_panning.pt").is_file(),
                             "maxFrames": MAX_FRAMES, "purpose": "search hints only"})
         else:
             target = Path(self.translate_path(self.path)).resolve()

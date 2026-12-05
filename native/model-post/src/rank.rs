@@ -1,6 +1,6 @@
 //! Ranks RF-DETR larva detections using frame context so Find Larva proposes the detection that is
-//! both confident and physically plausible. Pure and deterministic; mirrored by `_rank_py` in
-//! tapir-helper/larva_detector.py, and both are checked against the same cases in tests.
+//! both confident and physically plausible. Pure and deterministic. Electron calls it through the
+//! `wormez-post` binary with the raw detections the Python model worker returns.
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]

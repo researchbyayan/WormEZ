@@ -25,6 +25,9 @@ electron/bin-win/
 
 # Larva detector runtime and weights (127 MB, over GitHub limit; from Roboflow project wormez-larva-detection, model rfdetr-small-t1)
 tapir-helper/.venv-larva/
+tapir-helper/.venv-models/
+electron/bin/wormez-post
+electron/bin-win/wormez-post.exe
 tapir-helper/models/larva-rfdetr-small.pt
 tapir-helper/.venv
 native/*/target/
