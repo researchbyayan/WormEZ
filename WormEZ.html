@@ -1222,7 +1222,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   function distanceUnit(){return S.mmPerPixel?physicalUnit():'px';}
   function displayDistance(v){return S.mmPerPixel?v*S.mmPerPixel/WormScale.units[S.scaleConfig.unit]:v;}
   function syncScale(){
-    const c=S.scaleConfig;$('scalePreset').value=c.preset;$('scaleValue').value=Number(Number(c.value||0).toPrecision(12));$('scaleUnit').value=c.unit;
+    const c=S.scaleConfig;$('scalePreset').value=c.preset;$('scaleValue').value=c.value>0?Number(Number(c.value).toPrecision(12)):'';$('scaleValue').placeholder='e.g. 90';$('scaleUnit').value=c.unit;
     $('scaleValue').disabled=$('scaleUnit').disabled=!['petri','custom'].includes(c.preset)||S.running;
     $('selectReferenceArea').hidden=c.preset!=='custom';$('selectReferenceArea').disabled=!S.loaded||S.running;
     $('scaleMeasure').disabled=c.preset!=='petri'||S.running;
@@ -1925,6 +1925,8 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     return { x:X(p.t), y:Y(p.d), html:`<b>t ${p.t.toFixed(2)} s</b><br>${conv(p.d).toFixed(2)} ${unitLabel} from start` };
   });
   els.dispCanvas.addEventListener('mouseleave', () => drawDisp());
+  // Charts drawn while their stage is hidden have zero size; redraw whenever a chart box gets (or changes) a size.
+  if(window.ResizeObserver){let last=new WeakMap();const ro=new ResizeObserver(entries=>{for(const e of entries){const w=Math.round(e.contentRect.width),h=Math.round(e.contentRect.height),k=w+'x'+h;if(!w||!h||last.get(e.target)===k)continue;last.set(e.target,k);if(e.target===els.plotCanvas)drawPlot();else drawDisp();}});ro.observe(els.plotCanvas);ro.observe(els.dispCanvas);}
 
   // ================= controls =================
   function setStatus(kind, text) { els.statusBadge.className = 'badge '+kind; els.statusText.textContent = text; }

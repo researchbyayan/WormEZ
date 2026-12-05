@@ -23,7 +23,7 @@ function statusPhrase(phase:WorkflowPhase,pass?:string){
     if(pass==='Checking landmarks')return 'Checking body landmarks';
     return 'Tracking anchor intervals and checking problem regions';
   }
-  return ({idle:'Load a video or connect a camera to begin',loading:'Opening the video and checking its frames',scanning:'Finding suggested anchors',reviewing:'Confirm boundaries and inspect optional anchors',reviewingBoundary:'Confirm the first and last visible anchors',ready:'Check setup, then start analysis',cameraPreview:'Choose a camera to begin recording',recording:'Recording and tracking provisionally',finalizingRecording:'Saving the recording',paused:'Analysis paused , resume when ready',results:'Review uncertain intervals, then export results',error:'Analysis needs attention , open Diagnostics'} as Record<WorkflowPhase,string>)[phase];
+  return ({idle:'Load a video or connect a camera to begin',loading:'Opening the video and checking its frames',scanning:'Finding suggested anchors',reviewing:'Confirm boundaries and inspect optional anchors',reviewingBoundary:'Confirm the first and last visible anchors',ready:'Check setup, then start analysis',cameraPreview:'Choose a camera to begin recording',recording:'Recording and tracking provisionally',finalizingRecording:'Saving the recording',paused:'Analysis paused. Resume when ready',results:'Review uncertain intervals, then export results',error:'Analysis needs attention. Open Diagnostics'} as Record<WorkflowPhase,string>)[phase];
 }
 
 
@@ -148,7 +148,7 @@ export default function App(){
       <div className="sidebar-label">Workspace</div>
       <nav aria-label="Analysis stages" onMouseLeave={()=>setHoverStage(null)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setHoverStage(null)}}>
         <ol className="stage-list">{stageNames.map((name,index)=><li key={name} className={`${index===stage?'active':index<stage?'complete':''}${index===stage&&busy?' busy':''}${previewStage===index?' previewed':''}`} onMouseEnter={()=>setHoverStage(index)}>
-          <button className="stage-trigger" type="button" aria-label={name} aria-current={index===stage?'step':undefined} aria-expanded={openedStage===index} aria-describedby={previewStage===index?'stage-preview':undefined} onFocus={()=>setHoverStage(index)} onClick={()=>{getLegacy()?.workspace?.navigate(stageIds[index]);setOpenedStage(null);setHoverStage(null)}}><span className="stage-symbol" aria-hidden="true"><i className={`fas fa-${['file-video','sliders-h','chart-line','file-export'][index]}`} /></span><span className="stage-name">{name}</span></button>
+          <button className="stage-trigger" type="button" aria-label={name} aria-current={index===stage?'step':undefined} aria-expanded={openedStage===index} aria-describedby={previewStage===index?'stage-preview':undefined} onFocus={()=>setHoverStage(index)} onClick={()=>{getLegacy()?.workspace?.navigate(stageIds[index]);if(index!==stage)window.scrollTo({top:0});setOpenedStage(null);setHoverStage(null)}}><span className="stage-symbol" aria-hidden="true"><i className={`fas fa-${['file-video','sliders-h','chart-line','file-export'][index]}`} /></span><span className="stage-name">{name}</span></button>
         </li>)}</ol>
         {previewStage!==null&&<StagePreview stage={previewStage} expanded={openedStage===previewStage} onClose={()=>{setOpenedStage(null);setHoverStage(null)}} />}
       </nav>
