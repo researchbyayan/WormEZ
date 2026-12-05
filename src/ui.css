@@ -1225,3 +1225,10 @@ html.react-ui .video-view-tools #pointerPan:hover:not(:disabled),html.react-ui .
 html.react-ui .stage:has(.canvas-wrap.has-pending-anchor) .video-view-tools .pointer-dock .btn.icon.pointer-commit{height:28px!important;min-height:28px!important;border-radius:999px!important;border:1px solid var(--rule-strong)!important;box-shadow:none!important;padding:0 8px!important;font-size:10px!important;align-items:center}
 html.react-ui .stage:has(.canvas-wrap.has-pending-anchor) .video-view-tools .pointer-dock #pointerConfirm{border-color:var(--accent)!important}
 html.react-ui .video-view-tools .pointer-commit::before,html.react-ui .video-view-tools .pointer-commit::after{display:none!important}
+/* Finishing pass (2026-12-04): spacing and input polish. */
+html.react-ui #bendChoiceLabel{display:inline-flex;align-items:center;gap:8px;margin:4px 0 10px;font-size:12px;font-weight:500}
+html.react-ui #bendTraceCanvas{display:block;margin-top:2px}
+html.react-ui .video-edit-dialog input[type="number"]{height:32px;box-sizing:border-box;padding:0 10px;border:1px solid var(--rule-strong);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:12px;font-variant-numeric:tabular-nums}
+html.react-ui .video-edit-dialog input[type="number"]:focus{outline:2px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:1px;border-color:var(--accent)}
+html.react-ui .controls input.num-in{font-variant-numeric:tabular-nums}
+html.react-ui .controls input.num-in::placeholder{color:color-mix(in srgb,var(--ink) 38%,transparent)}

@@ -116,7 +116,7 @@ ipcMain.handle('wormez:convert-video',async(_event,{path:filePath})=>{
   await fs.mkdir(dir,{recursive:true});
   const base=path.join(dir,`${path.parse(filePath).name}-${Date.now()}`);
   const attempts=[
-    process.platform==='win32'?{backend:'h264_mf',output:`${base}.mp4`,args:['-map','0:v:0','-an','-c:v','h264_mf','-b:v','8M','-pix_fmt','yuv420p','-movflags','+faststart']}:{backend:'h264_videotoolbox',output:`${base}.mp4`,args:['-map','0:v:0','-an','-c:v','h264_videotoolbox','-allow_sw','1','-q:v','45','-pix_fmt','yuv420p','-movflags','+faststart']},
+    process.platform==='win32'?{backend:'h264_mf',output:`${base}.mp4`,args:['-map','0:v:0','-an','-c:v','h264_mf','-b:v','8M','-pix_fmt','yuv420p','-movflags','+faststart']}:{backend:'h264_videotoolbox',output:`${base}.mp4`,args:['-map','0:v:0','-an','-c:v','h264_videotoolbox','-allow_sw','1','-b:v','8M','-pix_fmt','yuv420p','-movflags','+faststart']},
     ...(process.platform==='win32'?[{backend:'libopenh264',output:`${base}-fallback.mp4`,args:['-map','0:v:0','-an','-c:v','libopenh264','-b:v','8M','-pix_fmt','yuv420p','-movflags','+faststart']}]:[{backend:'mpeg4_fallback',output:`${base}-fallback.mp4`,args:['-map','0:v:0','-an','-c:v','mpeg4','-q:v','3','-movflags','+faststart']}])
   ];
   const errors=[];

@@ -2623,6 +2623,11 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     } finally { for(const image of images)image.delete(); }
     return attempt<4&&end>S.fps*5?discoverEndpoint(job,cv,end-Math.round(S.fps*5),ref,attempt+1,forwardCheck):null;
   }
+  async function larvaModelHint(job,f){
+    const d=window.wormezDesktop;if(!d?.larvaDetect)return null;
+    try{const st=await d.larvaStatus();if(!st?.available)return null;await readFrame(job,f,null,false);const image=frameC.toDataURL('image/jpeg',.92).split(',')[1];
+      const r=await d.larvaDetect({image,context:{known:[],larva_len:null,fps:S.fps||30}});return r?.best&&r.best.confidence>=.6?r.best:null;}catch{return null;}
+  }
   async function setupAutomatic(job,cv) {
     progress(job,'Finding worm',0);
     const frames=[...new Set([0,.5,1,2,4].map(t=>Math.min(S.totalFrames-1,Math.round(S.fps*t))))];
@@ -2649,7 +2654,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       if(chain.length===frames.length-seedIndex){
         const motion=T.distance(chain.at(-1),seed),travel=chain.slice(1).reduce((sum,q,i)=>sum+T.distance(q,chain[i]),0),g=A.geometry(seed.outline),last=chain.at(-1),axis=g&&{x:g.ends[1].x-g.ends[0].x,y:g.ends[1].y-g.ends[0].y};
         const aligned=axis?Math.abs(axis.x*(last.x-seed.x)+axis.y*(last.y-seed.y))/(Math.hypot(axis.x,axis.y)*motion||1):0;
-        tracks.push({seed,dx:last.x-seed.x,dy:last.y-seed.y,motion,coherence:motion/(travel||1),aligned,stable:Math.max(...chain.map(q=>q.area))/Math.min(...chain.map(q=>q.area))<(seed.polarity==='dark'?2:1.5)});
+        tracks.push({seed,chain,dx:last.x-seed.x,dy:last.y-seed.y,motion,coherence:motion/(travel||1),aligned,stable:Math.max(...chain.map(q=>q.area))/Math.min(...chain.map(q=>q.area))<(seed.polarity==='dark'?2:1.5)});
       }
     }
     const stable=tracks.filter(t=>t.stable);
@@ -2659,7 +2664,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     }
     S.discoveryTracks=tracks;
     const moving=tracks.filter(t=>t.stable&&t.coherence>.65&&t.aligned>.65&&t.motion>Math.max(2,t.seed.length*.18));
-    let chosen=tracks.length===1?tracks[0]:moving.length===1?moving[0]:null;
+    let chosen=tracks.length===1&&tracks[0].stable?tracks[0]:moving.length===1?moving[0]:null;
     if(moving.length>1){
       const paired=[];
       for(const dark of moving.filter(t=>t.seed.polarity==='dark'))for(const bright of moving.filter(t=>t.seed.polarity==='bright')){
@@ -2672,6 +2677,15 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       const bodies=[...new Set(paired.map(p=>p.bright))];
       if(bodies.length===1)chosen=bodies[0];
     }
+    // Tie-break with the larva model: it settles ambiguous scans and overrules a still blob (e.g. a corner glare)
+    // that the model does not see as a larva. Only candidates the scan itself found can be chosen.
+    {let model=null,at=seedIndex;
+     for(let i=seedIndex;i<frames.length&&!model&&i<seedIndex+3;i++){model=await larvaModelHint(job,frames[i]);at=i;}
+     if(model){const k=at-seedIndex,pos=t=>t.chain?.[k]||(k===0?t.seed:null),reach=t=>Math.max(12,t.seed.length*.8),d=t=>{const q=pos(t);return q?T.distance(q,model):Infinity;};
+      const near=list=>list.filter(t=>d(t)<=reach(t)).sort((a,b)=>d(a)-d(b))[0];
+      const hit=near(tracks)||(k===0?near(seedScan.map(seed=>({seed}))):null);
+      if(hit&&(!chosen||d(chosen)>reach(chosen)))chosen=hit;
+      else if(!hit&&chosen&&d(chosen)>reach(chosen)*3)chosen=null;}}
     if(!chosen)throw new Error('Automatic identification is ambiguous. Place and save anchors on the first and last visible frames, then press Start analysis.');
     const p=chosen.seed;
     reference=p;S.larvaLen=p.length;S.larvaWidth=p.width;
@@ -3279,6 +3293,8 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     let xmin=Math.min(...xs),xmax=Math.max(...xs); if(xmin===xmax)xmax=xmin+1;
     const finite=ys.filter(Number.isFinite);let ymin=finite.length?Math.min(...finite):0,ymax=finite.length?Math.max(...finite):1; if(zero)ymin=Math.min(0,ymin); if(ymin===ymax)ymax=ymin+1;
     const yr=ymax-ymin; ymin-=yr*0.06; ymax+=yr*0.10;
+    // Snap the y range to round steps so the five tick labels read 0, 25, 50… rather than 32.6, 66.4…
+    {let step=(ymax-ymin)/5;const mag=10**Math.floor(Math.log10(step));step=[1,2,2.5,5,10].map(k=>k*mag).find(v=>v>=step);let lo=Math.floor(ymin/step)*step;while(lo+5*step<ymax){step=[1,2,2.5,5,10].map(k=>k*10**Math.floor(Math.log10(step*1.0001))).find(v=>v>step)||step*2;lo=Math.floor(ymin/step)*step;}ymin=lo;ymax=lo+5*step;}
     axisTicks(ctx,pad,xmin,xmax,ymin,ymax);
     const X=v=>pad.l+(v-xmin)/(xmax-xmin)*pw, Y=v=>pad.t+ph-(v-ymin)/(ymax-ymin)*ph;
     if(zero){ const y0=Y(0); ctx.strokeStyle=CC.axis; ctx.setLineDash([5,4]); ctx.beginPath(); ctx.moveTo(pad.l,y0); ctx.lineTo(pad.l+pw,y0); ctx.stroke(); ctx.setLineDash([]); }
@@ -3406,7 +3422,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   sizeCanvases(); drawPlot(); drawDisp(); renderMetrics(); updateCalibNote(); renderKeyframes();syncScale();historyButtons();
 })();
 </script>
-<script src="./lib/guided-workspace.js?v=20261110-included-analysis"></script>
+<script src="./lib/guided-workspace.js?v=20261204-polish"></script>
 <script src="./lib/video-workspace.js?v=20261111-controls"></script>
 <script>window.WORMEZ_BUILD='1.3.2+20261115.h264-windows-fix';</script>
 <script src="./dist-ui/wormez-ui.js?v=20261109-thorough-fixes"></script>

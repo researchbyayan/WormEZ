@@ -41,7 +41,7 @@ module.exports = function register({ ipcMain, app, BrowserWindow, dialog, toolPa
                 artifacts.push(output);
                 event.sender.send('wormez:video-edit-progress', { completed: index, total: pieces.length });
                 const encode = encoder => new Promise((resolve, reject) => {
-                    const quality = encoder === 'h264_mf' || encoder === 'libopenh264' ? ['-b:v', '8M', '-pix_fmt', 'yuv420p'] : encoder === 'h264_videotoolbox' ? ['-allow_sw', '1', '-q:v', '65', '-pix_fmt', 'yuv420p'] : ['-q:v', '2'];
+                    const quality = encoder === 'h264_mf' || encoder === 'libopenh264' ? ['-b:v', '8M', '-pix_fmt', 'yuv420p'] : encoder === 'h264_videotoolbox' ? ['-allow_sw', '1', '-b:v', '8M', '-pix_fmt', 'yuv420p'] : ['-q:v', '2'];
                     const args = ['-n', '-i', source, '-map', '0:v:0', '-an', '-vf', piece.filters, '-c:v', encoder, ...quality, '-fps_mode', 'passthrough', '-movflags', '+faststart', output];
                     let error = '';
                     const child = spawn(toolPath('ffmpeg'), args, { stdio: ['ignore', 'ignore', 'pipe'] });
