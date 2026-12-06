@@ -233,7 +233,7 @@ function StatusBar({v,p}:{v:View;p:ChromeProps}){
   const notice=v.c.workspaceNotice?.text||v.c.viewNote?.text||'',model=p.busy?v.c.modelActivity?.text||'':'';
   const z=v.c.zoomLevel;
   return <footer className="status-bar rx-status">
-    <div className="sb-msg rx-status-left" role="status" aria-live="polite"><span>{p.phrase||(v.loaded?'Ready.':'Load a video to begin.')}</span>{p.busy&&<span className="working-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>}{model&&<b className="sb-model"><i className="fas fa-microchip" aria-hidden="true"/>{model}</b>}{notice&&<em className="sb-notice">{notice}</em>}</div>
+    <div className="sb-msg rx-status-left" role="status" aria-live="polite"><span>{p.phrase||(v.loaded?'Ready.':'Load a video to begin.')}</span>{p.busy&&<span className="working-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>}{model&&<b className="sb-model">{model}</b>}{notice&&<em className="sb-notice">{notice}</em>}</div>
     <div className="rb-zoom rx-zoom"><button type="button" className="rb-icon" aria-label="Zoom out" disabled={!v.loaded||v.c.zoomOut?.disabled} onClick={()=>click('zoomOut')}><i className="fas fa-minus" aria-hidden="true"/></button>
       <input type="range" min={1} max={16} step="any" aria-label="Zoom" value={z?.value||'1'} disabled={!v.loaded||z?.disabled} onChange={e=>setValue('zoomLevel',e.target.value,['input'])}/>
       <button type="button" className="rb-icon" aria-label="Zoom in" disabled={!v.loaded||v.c.zoomIn?.disabled} onClick={()=>click('zoomIn')}><i className="fas fa-plus" aria-hidden="true"/></button><output>{v.c.zoomReadout?.text||'100%'}</output></div>
