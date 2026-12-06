@@ -2010,10 +2010,10 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     if($('errorPanel').hidden)delete $('errorPanel').dataset.placed;
     window.dispatchEvent(new Event('wormez:issue'));
     if($('errorPanel').parentElement!==els.canvasWrap)els.canvasWrap.appendChild($('errorPanel'));
-    $('errorPanel').hidden=false;$('errorPanel').open=true;$('errorSummaryText').textContent=S.errors.length===1?'Something needs your attention':`${S.errors.length} things need your attention`;$('errorList').replaceChildren();
+    $('errorPanel').hidden=false;$('errorPanel').open=true;$('errorSummaryText').textContent=S.errors.length===1?'Action required':`${S.errors.length} items require attention`;$('errorList').replaceChildren();
     for(const e of S.errors.slice().reverse()){
       const p=document.createElement('p'),b=document.createElement('strong');
-      b.textContent=e.stage+(e.frame!=null?` · frame ${e.frame}`:'');p.append(b,document.createElement('br'),e.message+(e.count>1?` (happened ${e.count} times)`:''));
+      b.textContent=e.stage.replace(/(^|\s)\S/g,c=>c.toUpperCase())+(e.frame!=null?` · Frame ${e.frame}`:'');p.append(b,document.createElement('br'),e.message+(e.count>1?` (occurred ${e.count} times)`:''));
       $('errorList').appendChild(p);
     }
     positionVideoIssue();
@@ -2325,7 +2325,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   function guideMissingBoundary(){
     if(!S.loaded||S.running||S.track.length||S.proposalReviewIndex<S.proposals.length)return;
     const b=visibleBounds(),frame=[b.start,b.end].find(f=>!S.keyframes.some(k=>k.frame===f&&k.origin==='manual'));
-    if(frame==null){setWorkflow('ready','Boundary anchors are ready. Scrub the recording or press Start analysis.');setStatus('idle','All suggestions reviewed. Choose Start Analysis to continue.');transport();return;}
+    if(frame==null){setWorkflow('ready','First and last anchors are set. Review the recording or choose Start Analysis.');setStatus('idle','All suggestions reviewed. Choose Start Analysis to continue.');transport();return;}
     const role=frame===b.start?'start':'end';
     setWorkflow('reviewingBoundary',`Place the missing ${role} anchor, or mark the unavailable boundary frames.`);
     $('fitFrame').click();pauseVideo();seekToFrame(frame);$('pointerPlaceAnchor').click();
@@ -2484,7 +2484,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     cancelTracking();pauseVideo();S.jobId++;setWorkflow('scanning','Scanning nine representative frames for stable larva candidates.');const job=new T.Job();job.id=S.jobId;job.clipId=S.clipId;activeJob=job;S.running=true;S.preparing=true;S.viewProcessing=false;S.proposals=[];
     $('setupPanel').hidden=false;progress(job,'Quick scan',0);transport();
     try{
-      const {cv}=await runtime();await job.checkpoint();progress(job,'Preparing local decoder',0);try{const index=await WormMP4.indexFile(S.sourceFile,frameC.width,frameC.height);await job.checkpoint();S.mediaIndex=index;}catch(e){if(job.cancelled)throw e;console.warn('Fast decoder unavailable:',e);}await readFrame(job,0);/* show the clip behind the scan curtain */await setupAutomatic(job,cv);
+      const {cv}=await runtime();await job.checkpoint();progress(job,'Preparing local decoder',0);try{const index=await WormMP4.indexFile(S.sourceFile,frameC.width,frameC.height);await job.checkpoint();S.mediaIndex=index;}catch(e){if(job.cancelled)throw e;console.warn('Fast decoder unavailable:',e);}await readFrame(job,0);/* show the clip behind the scan curtain */progress(job,'Finding the dish',0);await detectScanDish(job,cv);await setupAutomatic(job,cv);
       const frames=[...new Set(Array.from({length:9},(_,i)=>Math.round(i*(S.totalFrames-1)/8)))];
       job.expectedUnits=frames.length;job.processed=0;job.started=Date.now();let previous=reference,previousFrame=0;
       for(const f of frames){
@@ -2496,7 +2496,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
           const consecutive=f-previousFrame<=Math.ceil((S.totalFrames-1)/8)+1;
           // The larva model leads: take the scan candidate nearest its detection (searching around it if the
           // whole-frame scan missed). Without a model hit, fall back to the identity-gated scan.
-          const all=T.candidates(cv,image,reference,S.crop),model=await larvaModelHint(job,f);let p=null;
+          const all=dishOnly(T.candidates(cv,image,reference,S.crop)),model=await larvaModelHint(job,f);let p=null;
           if(model){const reach=Math.max(12,(reference.length||20)*.8),near=list=>list.map(c=>[c,T.distance(c,model)]).filter(([,d])=>d<=reach).sort((a,b)=>a[1]-b[1])[0]?.[0]||null;
             p=near(all);if(!p&&T.localCandidates)p=near(T.localCandidates(cv,image,reference,S.crop,model,reach*2));}
           if(!p)p=T.choose(all,previous,consecutive?gate:reference.length*3);
@@ -2524,7 +2524,10 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
           const maxScanGap=Math.ceil((S.totalFrames-1)/8)+1;
           const latest=S.proposals.reduce((last,p)=>!last||p.frame>last.frame?p:last,null);
           const continuous=endpoint&&endpoint.frame===S.totalFrames-1&&prior&&(!latest||endpoint.frame>=latest.frame)&&T.distance(endpoint,prior)<=(endpoint.frame-prior.frame<=maxScanGap?gate:reference.length*3);
-          const anatomy=continuous&&A.geometry(endpoint.outline);
+          let anatomy=continuous&&A.geometry(endpoint.outline);
+          // The image scan could not confirm the last frame: ask the larva model before giving up.
+          if(!anatomy)for(const back of [0,.5,1,2,4,8]){const last=Math.max(latest?latest.frame+1:0,S.totalFrames-1-Math.round(S.fps*back)),m=await modelCandidate(job,cv,last,reference);const near=m&&(!latest||T.distance(m,latest)<=Math.max(reference.length*3,Math.min(frameC.width*.4,reference.length*(last-latest.frame)/S.fps)));const geo=near&&!m.modelOnly&&A.geometry(m.outline);
+            if(near){const existing=S.proposals.find(p=>p.frame===last);if(existing)existing.boundary='end';else S.proposals.push({frame:last,x:geo?geo.center.x:m.x,y:geo?geo.center.y:m.y,origin:'proposal',status:'proposal',...(geo?{anatomy:geo}:{}),boundary:'end',source:'model'});return last;}if(last<=(latest?.frame??0)+1)break;}
           if(anatomy){const existing=S.proposals.find(p=>p.frame===endpoint.frame);if(existing)existing.boundary='end';else S.proposals.push({frame:endpoint.frame,x:anatomy.center.x,y:anatomy.center.y,origin:'proposal',status:'proposal',anatomy,boundary:'end'});return endpoint.frame;}
           // Missing detection does not prove the larva left the scene. Keep
           // interior suggestions and require a manual end anchor or unavailable range.
@@ -2539,7 +2542,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       if(S.pendingCameraAnchors?.length){for(const k of S.pendingCameraAnchors)if(k.frame<S.totalFrames&&!S.keyframes.some(q=>q.frame===k.frame))S.keyframes.push({...k,origin:'manual',status:'manual'});S.keyframes.sort((a,b)=>a.frame-b.frame);S.pendingCameraAnchors=null;renderKeyframes();}
       $('setupNote').textContent=`${S.proposals.length} proposed anchors. Only anchors you accept constrain tracking.`+(S.boundaryFrames.end===null?' The end was not identified: scrub to the last visible frame and save an anchor, or mark the trailing range unavailable.':'');
       setStatus('idle','Ready. Choose Start Analysis to continue.');
-    }catch(e){if(activeJob===job&&!job.cancelled){reportError(e,'Quick scan');setWorkflow('error','Quick scan needs a manual anchor on a clear frame.');$('setupNote').textContent='Automatic setup needs help. Scrub to a clear frame and add an anchor, then press Start analysis.';}}
+    }catch(e){if(activeJob===job&&!job.cancelled){reportError(e,'Quick scan');setWorkflow('error','Quick scan needs a manual anchor on a clear frame.');$('setupNote').textContent='Automatic setup could not finish. Go to a frame where the larva is clear, place an anchor, then choose Start Analysis.';}}
     finally{if(activeJob===job&&job.clipId===S.clipId){activeJob=null;S.running=false;S.preparing=false;els.pointsCount.textContent=S.track.length;els.trackerState.textContent=S.proposals.length?'Awaiting anchor review':'Needs an anchor';$('analysisProgress').hidden=$('analysisCurtain').hidden=true;renderProposals();transport();if(S.proposals.length){setWorkflow('reviewingBoundary','Review the first and last visible anchors, then the clear interior suggestions.');showProposalReview(0);}else{setWorkflow('reviewingBoundary','No reliable proposals were found. Add anchors on the first and last visible frames.');setStatus('idle','Place an anchor where the larva first appears and where it last appears.');seekToFrame(0);}if(!S.multi){const clip=S.clipId;restoreResult(clip).then(()=>{if(clip===S.clipId&&!S.proposals.length)guideMissingBoundary();});}else{saveWormSession();renderMultiWorms();}}}
   }
   // ================= saved results (IndexedDB, local only) =================
@@ -2634,7 +2637,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     try {
     for(const frame of frames){
       const image=cv.matFromImageData(await readFrame(job,frame));
-      try{images.push(image.clone());scans.push(T.candidates(cv,image,ref,S.crop).filter(p=>p.contrast>=Math.max(18,(ref.contrast||0)*.5)));}finally{image.delete();}
+      try{images.push(image.clone());scans.push(dishOnly(T.candidates(cv,image,ref,S.crop)).filter(p=>p.contrast>=Math.max(18,(ref.contrast||0)*.5)));}finally{image.delete();}
     }
     // Find an independent, motion-supported endpoint. A missing final silhouette
     // may use an earlier endpoint; trailing frames remain explicitly uncertain.
@@ -2686,18 +2689,37 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     try{const st=await d.larvaStatus();if(!st?.available)return null;await readFrame(job,f,null,false);const image=frameC.toDataURL('image/jpeg',.92).split(',')[1];
       const r=await d.larvaDetect({image,context:{known:[],larva_len:null,fps:S.fps||30}});return r?.best&&r.best.confidence>=.6?r.best:null;}catch{return null;}
   }
+  // Dish model: found once per clip; candidates on or outside the rim (glass reflections) are ignored by the scan.
+  let scanDish=null;
+  async function detectScanDish(job,cv){
+    scanDish=null;const d=window.wormezDesktop;if(!d?.petriDetect)return null;
+    try{const st=await d.petriStatus();if(!st?.available)return null;const pixels=await readFrame(job,0,null,false),image=frameC.toDataURL('image/jpeg',.9).split(',')[1];
+      const result=await d.petriDetect({image});const fits=(result.boxes||[]).map(box=>box.ellipse||WormPetri.fit(cv,pixels,box)).filter(e=>WormPetri.valid(e,pixels.width,pixels.height));
+      if(fits.length===1){scanDish=fits[0];if(S.scaleConfig.preset==='petri'&&!S.scaleConfig.ellipse&&!S.scaleSuggestion)S.scaleSuggestion={frame:0,ellipse:fits[0]};}}catch{}
+    return scanDish;
+  }
+  function insideDish(p){const e=scanDish;if(!e)return true;const c=Math.cos(-e.angle),s=Math.sin(-e.angle),dx=p.x-e.x,dy=p.y-e.y,u=dx*c-dy*s,v=dx*s+dy*c;return (u/(e.width/2))**2+(v/(e.height/2))**2<=.93**2;}
+  const dishOnly=list=>scanDish?list.filter(insideDish):list;
+  // Larva model → the scan candidate under its detection (searching locally if the whole-frame scan missed it).
+  async function modelCandidate(job,cv,f,ref){
+    const m=await larvaModelHint(job,f);if(!m||!insideDish(m))return null;
+    const image=cv.matFromImageData(await readFrame(job,f));
+    try{const r=Math.max(24,((ref||reference)?.length||S.larvaLen||30)*1.6),pick=list=>dishOnly(list).map(c=>[c,T.distance(c,m)]).filter(([,d])=>d<=r).sort((a,b)=>a[1]-b[1])[0]?.[0]||null;
+      const c=pick(T.localCandidates(cv,image,ref||null,S.crop,m,r))||(ref?pick(T.localCandidates(cv,image,null,S.crop,m,r)):null);
+      return c||{x:m.x,y:m.y,modelOnly:true,confidence:m.confidence};}finally{image.delete();}
+  }
   async function setupAutomatic(job,cv) {
     progress(job,'Finding worm',0);
     const frames=[...new Set([0,.5,1,2,4].map(t=>Math.min(S.totalFrames-1,Math.round(S.fps*t))))];
     const scans=[];
     for(const f of frames) {
       const image=cv.matFromImageData(await readFrame(job,f));
-      try{scans.push(T.candidates(cv,image,null,S.crop));}finally{image.delete();}
+      try{scans.push(dishOnly(T.candidates(cv,image,null,S.crop)));}finally{image.delete();}
     }
     S.discoveryStats=scans;
     const tracks=[];
     const seedIndex=scans.findIndex(list=>list.length);
-    if(seedIndex<0||scans.length-seedIndex<Math.min(2,scans.length))throw new Error('No consistent larva was found. Place and save anchors on the first and last visible frames, then press Start analysis.');
+    if(seedIndex<0||scans.length-seedIndex<Math.min(2,scans.length))throw new Error('No larva could be found consistently. Place an anchor on the first and last frames where the larva is visible, then choose Start Analysis.');
     const seedScan=scans[seedIndex];
     
     const plausible=seedScan.filter(p=>p.length/p.width<8&&A.geometry(p.outline));
@@ -2744,7 +2766,8 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       const hit=near(tracks)||(k===0?near(seedScan.map(seed=>({seed}))):null);
       if(hit&&(!chosen||d(chosen)>reach(chosen)))chosen=hit;
       else if(!hit&&chosen&&d(chosen)>reach(chosen)*3)chosen=null;}}
-    if(!chosen)throw new Error('Automatic identification is ambiguous. Place and save anchors on the first and last visible frames, then press Start analysis.');
+    if(!chosen){for(const f of frames.slice(seedIndex<0?0:seedIndex,(seedIndex<0?0:seedIndex)+3)){const c=await modelCandidate(job,cv,f,null);if(c&&!c.modelOnly){chosen={seed:c};break;}}}
+    if(!chosen)throw new Error('The larva could not be identified automatically. Place an anchor on the first and last frames where the larva is visible, then choose Start Analysis.');
     const p=chosen.seed;
     reference=p;S.larvaLen=p.length;S.larvaWidth=p.width;
     S.seeded=true;S.seedPos={...p,frame:frames[seedIndex]};S.lastPos={x:p.x,y:p.y};

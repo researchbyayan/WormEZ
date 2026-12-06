@@ -25,7 +25,7 @@ function statusPhrase(phase:WorkflowPhase,pass?:string){
     if(pass==='Checking landmarks')return 'Checking body landmarks';
     return 'Tracking anchor intervals and checking problem regions';
   }
-  return ({idle:'Load a video or connect a camera to begin',loading:'Opening the video and checking its frames',scanning:'Finding suggested anchors',reviewing:'Confirm boundaries and inspect optional anchors',reviewingBoundary:'Confirm the first and last visible anchors',ready:'Check setup, then start analysis',cameraPreview:'Choose a camera to begin recording',recording:'Recording and tracking provisionally',finalizingRecording:'Saving the recording',paused:'Analysis paused. Resume when ready',results:'Review uncertain intervals, then export results',error:'Something needs attention. See the message on the video'} as Record<WorkflowPhase,string>)[phase];
+  return ({idle:'Load a video or connect a camera to begin',loading:'Opening the video and checking its frames',scanning:'Finding suggested anchors',reviewing:'Confirm boundaries and inspect optional anchors',reviewingBoundary:'Confirm the first and last visible anchors',ready:'Check setup, then start analysis',cameraPreview:'Choose a camera to begin recording',recording:'Recording and tracking provisionally',finalizingRecording:'Saving the recording',paused:'Analysis paused. Resume when ready',results:'Review uncertain intervals, then export results',error:'An issue needs your attention. Details are shown on the video.'} as Record<WorkflowPhase,string>)[phase];
 }
 
 

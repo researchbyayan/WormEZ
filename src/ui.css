@@ -1540,3 +1540,5 @@ html.ribbon-ui .rx-top .rb-field{min-width:0}
 html.ribbon-ui .rx-top .rb-field select{width:auto!important;min-width:0}
 html.ribbon-ui .rx-top .rb-field input{width:76px!important}
 html.ribbon-ui .rx-top .rb-field input{padding-left:12px!important}
+/* v21: buttons sit centred in their group, equal space to both dividers */
+html.ribbon-ui .rx-top .rb-group:not(.rb-folded) > .rb-items{justify-content:center}
