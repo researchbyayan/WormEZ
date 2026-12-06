@@ -1528,3 +1528,8 @@ html.ribbon-ui .player-controls :is(#prevBtn,#nextBtn):focus-visible{outline:2px
 html.ribbon-ui .player-controls #playBtn{border-radius:50%!important;box-shadow:none!important;border:0!important}
 html.ribbon-ui .player-controls #playBtn:hover{background:rgba(0,0,0,.045)!important}
 html.ribbon-ui .player-controls #playBtn{margin:0 6px}
+
+/* v19: Quick Tools message actions are circles */
+html.ribbon-ui .rx-quick .qm-actions{justify-content:center;gap:8px;padding-bottom:2px}
+html.ribbon-ui .rx-quick .qm-actions .btn.pill{width:32px!important;height:32px!important;min-width:0!important;flex:none!important;padding:0!important;border-radius:50%!important;display:grid;place-items:center}
+html.ribbon-ui .rx-quick .qt-message p{font-size:11.5px;line-height:1.35}

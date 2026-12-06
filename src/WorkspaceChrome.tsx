@@ -93,9 +93,11 @@ function TopBar({v,p}:{v:View;p:ChromeProps}){
   // Start from the full ribbon whenever the width or tab changes, then step down until it fits.
   useLayoutEffect(()=>{setCompact(false);setFolded(new Set());},[width,tab]);
   useLayoutEffect(()=>{const el=body.current;if(!el||el.scrollWidth<=el.clientWidth+1)return;
-    if(!compact){setCompact(true);return;}
+    // Tuck whole groups (rightmost first) into dropdowns rather than squeezing labels; keep the first two groups
+    // in full, and only shrink to icons once nothing else can be tucked away.
     const groups=[...el.querySelectorAll<HTMLElement>(':scope > .rb-group')].map(g=>g.dataset.group||'').filter(g=>g&&!folded.has(g));
-    if(groups.length)setFolded(new Set([...folded,groups[groups.length-1]]));
+    if(groups.length>2||(compact&&groups.length)){setFolded(new Set([...folded,groups[groups.length-1]]));return;}
+    if(!compact)setCompact(true);
   });
   useEffect(()=>{setTab(STAGE_TAB[v.stage]||'File');},[v.stage]);
   const edit=(k:string)=>(document.querySelector(editSel(k)) as HTMLButtonElement|null)?.click();
