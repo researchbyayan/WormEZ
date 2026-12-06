@@ -1584,3 +1584,5 @@ html.ribbon-ui .rx-help .rx-help-idle{color:var(--muted);font-style:normal}
 /* v27 ribbon flows into the brand area: its left edge curves outward into a baseline under the logo, so logo and ribbon read as one glass panel */
 html.ribbon-ui .rx-top .rb-body{position:relative;border-left:0;border-bottom-left-radius:0}
 html.ribbon-ui .rx-top .rb-body::before{content:"";position:absolute;right:100%;top:0;bottom:-1px;width:var(--rx-quick-left,178px);border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);border-bottom-right-radius:14px;pointer-events:none}
+/* v28 ribbon bottom line and the logo baseline sit exactly on the glass edge (no 2px strip below them) */
+html.ribbon-ui .rx-top .rb-body{margin-bottom:0;padding-bottom:2px}
