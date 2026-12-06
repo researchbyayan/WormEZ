@@ -72,11 +72,13 @@ function HistoryButton({v}:{v:View}){
   </div>;
 }
 function Group({label,children}:{label:string;children:ReactNode}){
-  const {folded}=useContext(FitCtx),[open,setOpen]=useState(false),ref=useRef<HTMLDivElement>(null);
+  const {folded}=useContext(FitCtx),[open,setOpen]=useState(false),ref=useRef<HTMLDivElement>(null),pop=useRef<HTMLDivElement>(null);
+  // Keep the dropdown on screen: if it would run past the window's right edge, anchor it to the button's right side.
+  useLayoutEffect(()=>{const el=pop.current;if(!open||!el)return;el.style.left='0';el.style.right='auto';if(el.getBoundingClientRect().right>window.innerWidth-8){el.style.left='auto';el.style.right='0';}},[open]);
   useEffect(()=>{if(!open)return;const off=(e:MouseEvent)=>{if(!ref.current?.contains(e.target as Node))setOpen(false);};const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false);};document.addEventListener('mousedown',off);document.addEventListener('keydown',key);return()=>{document.removeEventListener('mousedown',off);document.removeEventListener('keydown',key);};},[open]);
   if(folded.has(label))return <div ref={ref} className="rb-group rb-folded" role="group" aria-label={label} data-group={label}>
     <div className="rb-items"><button type="button" className={'rb'+(open?' on':'')} aria-expanded={open} onClick={()=>setOpen(o=>!o)}><i className="fas fa-chevron-down" aria-hidden="true"/><span>{label}</span></button></div><div className="rb-label">{label}</div>
-    {open&&<div className="rb-pop" role="dialog" aria-label={label} onClick={e=>{if((e.target as HTMLElement).closest('button'))setOpen(false);}}><div className="rb-items">{children}</div></div>}</div>;
+    {open&&<div ref={pop} className="rb-pop" role="dialog" aria-label={label} onClick={e=>{if((e.target as HTMLElement).closest('button'))setOpen(false);}}><div className="rb-items">{children}</div></div>}</div>;
   return <div className="rb-group" role="group" aria-label={label} data-group={label}><div className="rb-items">{children}</div><div className="rb-label">{label}</div></div>;
 }
 
@@ -93,11 +95,9 @@ function TopBar({v,p}:{v:View;p:ChromeProps}){
   // Start from the full ribbon whenever the width or tab changes, then step down until it fits.
   useLayoutEffect(()=>{setCompact(false);setFolded(new Set());},[width,tab]);
   useLayoutEffect(()=>{const el=body.current;if(!el||el.scrollWidth<=el.clientWidth+1)return;
-    // Tuck whole groups (rightmost first) into dropdowns rather than squeezing labels; keep the first two groups
-    // in full, and only shrink to icons once nothing else can be tucked away.
+    // Tuck whole groups (rightmost first) into dropdowns rather than squeezing labels into icons; the first group stays in full.
     const groups=[...el.querySelectorAll<HTMLElement>(':scope > .rb-group')].map(g=>g.dataset.group||'').filter(g=>g&&!folded.has(g));
-    if(groups.length>2||(compact&&groups.length)){setFolded(new Set([...folded,groups[groups.length-1]]));return;}
-    if(!compact)setCompact(true);
+    if(groups.length>1)setFolded(new Set([...folded,groups[groups.length-1]]));
   });
   useEffect(()=>{setTab(STAGE_TAB[v.stage]||'File');},[v.stage]);
   const edit=(k:string)=>(document.querySelector(editSel(k)) as HTMLButtonElement|null)?.click();
