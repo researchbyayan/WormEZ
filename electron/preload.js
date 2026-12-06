@@ -33,5 +33,8 @@ contextBridge.exposeInMainWorld('wormezDesktop',{
   setMaximized:on=>ipcRenderer.invoke('wormez:window-maximize',on),
   setScreensaverActive:active=>ipcRenderer.send('wormez:screensaver-active',!!active),
   onDismissScreensaver:callback=>{const listener=()=>callback();ipcRenderer.on('wormez:dismiss-screensaver',listener);return()=>ipcRenderer.removeListener('wormez:dismiss-screensaver',listener);},
+  recoverySave:data=>ipcRenderer.invoke('wormez:recovery-save',data),
+  recoveryClear:()=>ipcRenderer.invoke('wormez:recovery-clear'),
+  recoveryCheck:()=>ipcRenderer.invoke('wormez:recovery-check'),
   setTrueMaximize:on=>ipcRenderer.invoke('wormez:window-true-maximize',on)
 });

@@ -25,7 +25,7 @@ const IDS=['toggleHct','toggleOutline','toggleMask','fitFrame','autoZoom','pathw
   'anchorReview','anchorReviewCount','anchorReviewText','acceptReviewAnchor','adjustReviewAnchor','unavailableReviewAnchor','previousReviewAnchor','nextReviewAnchor','finishAnchorReview','returnReviewAnchor',
   'markUnavailableStart','rescanClip','resetBtn','undoBtn','redoBtn','loadBtn','cameraBtn',
   'runBtn','pauseBtn','recoverGaps','connectGaps','reviewNextIssue','exportXlsx','exportPdf','exportPoints','exportBodyCsv',
-  'videoQueue','runVideoBatch','stopVideoBatch','reviewNextVideo','exportVideoBatch',
+  'videoQueue','prevVideo','nextVideo','videoPosition','runVideoBatch','stopVideoBatch','reviewNextVideo','exportVideoBatch',
   'analysisResults','bodyAnalysisResults','frameNum','frameTotal','fileLabel','viewNote','workspaceNotice','seedHint','calibHint','kfHint'];
 type View={c:Record<string,Snap>;edit:Record<string,Snap>;pointer:string;pending:boolean;landmark:string|null;loaded:boolean;stage:string;hint:string};
 function snapshot():View{
@@ -54,6 +54,23 @@ function Btn({id,icon,label,v,onClick,big=false,title,keep,className=''}:{id:str
    drop their labels (icons only, label in the tooltip), then groups fold from the right into one button that
    opens the group's contents. Maximizing the window brings everything back. */
 const FitCtx=createContext<{folded:Set<string>}>({folded:new Set()});
+/* File › History: every edit from opening the video to now, like Photoshop's History panel. Click a row to go back or forward to it. */
+type Hist={undo:string[];redo:string[]};
+const histApi=()=>(window as unknown as {__wormez?:{historyList?:()=>Hist;historyGo?:(n:number)=>void}}).__wormez;
+const cap=(t:string)=>t.charAt(0).toUpperCase()+t.slice(1);
+function HistoryButton({v}:{v:View}){
+  const [open,setOpen]=useState(false),ref=useRef<HTMLDivElement>(null),h=open?histApi()?.historyList?.():null;
+  useEffect(()=>{if(!open)return;const off=(e:MouseEvent)=>{if(!ref.current?.contains(e.target as Node))setOpen(false);};const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false);};document.addEventListener('mousedown',off);document.addEventListener('keydown',key);return()=>{document.removeEventListener('mousedown',off);document.removeEventListener('keydown',key);};},[open]);
+  const go=(n:number)=>{if(n)histApi()?.historyGo?.(n);};
+  return <div ref={ref} className="rb-history">
+    <button type="button" className={'rb rb-big'+(open?' on':'')} aria-expanded={open} disabled={!v.loaded} title={v.loaded?'Show every edit since the video was opened':'Load a video first'} onClick={()=>setOpen(o=>!o)}><i className="fas fa-history" aria-hidden="true"/><span>History</span></button>
+    {open&&h&&<div className="rb-pop rb-history-pop" role="dialog" aria-label="History"><h3>History</h3><ol>
+      <li><button type="button" className={h.undo.length?'':'current'} onClick={()=>go(-h.undo.length)}><i className="fas fa-file-video" aria-hidden="true"/>Opened {v.c.fileLabel?.text||'video'}</button></li>
+      {h.undo.map((l,i)=><li key={'u'+i}><button type="button" className={i===h.undo.length-1?'current':''} onClick={()=>go(i+1-h.undo.length)}>{cap(l)}</button></li>)}
+      {h.redo.map((l,i)=><li key={'r'+i}><button type="button" className="undone" onClick={()=>go(i+1)}>{cap(l)}</button></li>)}
+    </ol>{!h.undo.length&&!h.redo.length&&<p>No edits yet.</p>}</div>}
+  </div>;
+}
 function Group({label,children}:{label:string;children:ReactNode}){
   const {folded}=useContext(FitCtx),[open,setOpen]=useState(false),ref=useRef<HTMLDivElement>(null);
   useEffect(()=>{if(!open)return;const off=(e:MouseEvent)=>{if(!ref.current?.contains(e.target as Node))setOpen(false);};const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false);};document.addEventListener('mousedown',off);document.addEventListener('keydown',key);return()=>{document.removeEventListener('mousedown',off);document.removeEventListener('keydown',key);};},[open]);
@@ -102,8 +119,9 @@ function TopBar({v,p}:{v:View;p:ChromeProps}){
     <FitCtx.Provider value={{folded}}><div ref={body} className={'ribbon rb-body'+(compact?' rb-compact':'')} role="tabpanel" aria-label={tab}>
       {tab==='File'&&<><Group label="Open"><button type="button" className="rb rb-big" onClick={()=>click('loadBtn')}><i className="fas fa-file-video" aria-hidden="true"/><span>Load Video</span></button><button type="button" className="rb rb-big" onClick={p.onFolder}><i className="fas fa-folder-open" aria-hidden="true"/><span>Load Folder</span></button><button type="button" className="rb rb-big" onClick={()=>click('cameraBtn')}><i className="fas fa-video" aria-hidden="true"/><span>Use Camera</span></button></Group>
         <Group label="Prepare Video"><EB k="trim" icon="fa-cut" label="Trim"/><EB k="split" icon="fa-columns" label="Split"/><EB k="crop" icon="fa-crop-alt" label="Crop"/><EB k="rotate" icon="fa-redo" label="Rotate"/><EB k="flip" icon="fa-arrows-alt-h" label="Flip"/></Group>
-        <Group label="Clip"><Btn v={v} id="resetBtn" icon="fa-eraser" label="Reset Clip"/></Group>
-        {!v.c.videoQueue?.hidden&&<Group label="Batch"><Btn v={v} id="runVideoBatch" icon="fa-play" label="Run Batch"/><Btn v={v} id="stopVideoBatch" icon="fa-stop" label="Stop Batch"/><Btn v={v} id="reviewNextVideo" icon="fa-forward" label="Next Video"/></Group>}</>}
+        <Group label="Clip"><Btn v={v} id="resetBtn" icon="fa-eraser" label="Reset Clip"/></Group><Group label="History"><HistoryButton v={v}/></Group>
+        {!v.c.videoQueue?.hidden&&<Group label={'Folder'+(v.c.videoPosition?.text?' · '+v.c.videoPosition.text.split(' · ')[0]:'')}><Btn v={v} id="prevVideo" icon="fa-chevron-left" label="Previous Video"/><Btn v={v} id="nextVideo" icon="fa-chevron-right" label="Next Video"/><Btn v={v} id="reviewNextVideo" icon="fa-forward" label="Next to Review"/></Group>}
+        {!v.c.videoQueue?.hidden&&<Group label="Batch"><Btn v={v} id="runVideoBatch" icon="fa-play" label="Run Batch"/><Btn v={v} id="stopVideoBatch" icon="fa-stop" label="Stop Batch"/></Group>}</>}
       {tab==='View'&&<><Group label="Overlays"><Btn v={v} id="toggleHct" icon="fa-dot-circle" label="H/C/T"/><Btn v={v} id="toggleOutline" icon="fa-bezier-curve" label="Outline"/><Btn v={v} id="toggleMask" icon="fa-adjust" label="Mask Preview"/></Group>
         <Group label="Framing"><Btn v={v} id="fitFrame" icon="fa-expand" label="Fit Frame"/><Btn v={v} id="autoZoom" icon="fa-magic" label="Auto-Zoom"/><Btn v={v} id="pathwayBtn" icon="fa-route" label="Pathway"/></Group></>}
       {tab==='Calibrate'&&<><Group label="Reference">{sel('scalePreset','Reference')}{num('scaleValue',v.c.scaleValueLabel?.text||'Known size')}{sel('scaleUnit','Unit')}{sel('scaleMeasure','Measure')}</Group>

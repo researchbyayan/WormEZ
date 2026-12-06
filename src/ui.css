@@ -1493,3 +1493,21 @@ html.ribbon-ui .rx-preview .stage-trigger[aria-current] .stage-name,html.ribbon-
 /* v14: Workflow — icons in one column, the block centred in the bar */
 html.ribbon-ui .rx-flow .stage-trigger{justify-content:flex-start!important;text-align:left;padding-left:var(--rx-flow-pad,25px)!important;gap:10px}
 html.ribbon-ui .rx-flow .stage-symbol{width:18px;flex:none;display:grid;place-items:center}
+
+/* v15: dialogs sit above the fixed ribbon */
+html.ribbon-ui #wormezReactShell{z-index:auto}
+html.ribbon-ui .settings-scrim,html.ribbon-ui .confirm-scrim{z-index:200}
+
+/* v16: File › History popover; folder prev/next live in the ribbon only */
+html.ribbon-ui :is(#prevVideo,#nextVideo,#videoPosition){display:none!important}
+.rb-history{position:relative;display:flex}
+.rb-history-pop{width:260px;max-height:min(420px,60vh);overflow:auto;padding:10px 8px}
+.rb-history-pop h3{margin:0 6px 6px;font:600 12px var(--sans);color:var(--ink)}
+.rb-history-pop ol{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+.rb-history-pop li button{width:100%;display:flex;align-items:center;gap:8px;text-align:left;border:0;background:transparent;border-radius:8px;padding:6px 8px;font:300 12px var(--sans);color:var(--ink);cursor:pointer}
+.rb-history-pop li button i{color:var(--ink-soft);width:14px}
+.rb-history-pop li button:hover{background:rgba(0,0,0,.04)}
+.rb-history-pop li button.current{background:color-mix(in srgb,var(--accent) 12%,transparent);font-weight:500;color:var(--accent)}
+.rb-history-pop li button.undone{color:var(--ink-soft);opacity:.6}
+.rb-history-pop p{margin:4px 8px;font:300 12px var(--sans);color:var(--ink-soft)}
+.rb-history-pop,.rb-history-pop *{text-transform:none!important}

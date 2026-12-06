@@ -152,12 +152,14 @@ ipcMain.handle('wormez:save-file', async (_event, {suggestedName,data}) => {
 // Replace Electron's default menu (File/Edit/View/Window/Help, DevTools, electronjs.org links).
 // Windows has no menu bar. macOS always shows the app's own menu, so WormEZ keeps just that one; Edit and
 // Window items sit inside it so copy/paste, undo, minimise and full-screen shortcuts keep working.
+// Undo/redo/copy/paste go to the workspace first (anchors, markers); text fields keep their native behaviour.
+function editCommand(cmd){return async(_item,win)=>{const wc=(win||BrowserWindow.getFocusedWindow())?.webContents;if(!wc)return;let handled=false;try{handled=await wc.executeJavaScript(`window.__wormezEdit?window.__wormezEdit(${JSON.stringify(cmd)}):false`);}catch{}if(!handled)wc[cmd]();};}
 function installAppMenu(){
   if(process.platform!=='darwin'){Menu.setApplicationMenu(null);return;}
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     {label:app.name,submenu:[
       {role:'about'},{type:'separator'},
-      {label:'Edit',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'}]},
+      {label:'Edit',submenu:[{label:'Undo',accelerator:'CmdOrCtrl+Z',click:editCommand('undo')},{label:'Redo',accelerator:'Shift+CmdOrCtrl+Z',click:editCommand('redo')},{label:'Redo',accelerator:'CmdOrCtrl+Y',visible:false,acceleratorWorksWhenHidden:true,click:editCommand('redo')},{type:'separator'},{role:'cut'},{label:'Copy',accelerator:'CmdOrCtrl+C',click:editCommand('copy')},{label:'Paste',accelerator:'CmdOrCtrl+V',click:editCommand('paste')},{role:'selectAll'}]},
       {label:'Window',submenu:[{role:'minimize'},{role:'zoom'},{role:'togglefullscreen'}]},
       {type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'close'},{role:'quit'}
     ]}
@@ -166,7 +168,7 @@ function installAppMenu(){
 app.whenReady().then(installAppMenu);
 const aiModels=require('./ai-models.cjs').createAiModels({app});
 ipcMain.handle('wormez:models-status',()=>aiModels.packStatus());
-ipcMain.handle('wormez:models-remove-old',async e=>{const win=BrowserWindow.fromWebContents(e.sender);const r=await dialog.showMessageBox(win,{type:'question',buttons:['Delete','Cancel'],defaultId:0,cancelId:1,message:'Delete the old AI models download?',detail:'WormEZ 1.3.4 downloaded a Python runtime for the AI models. The models are now built in, so this folder is no longer used.\n\n'+aiModels.oldPackDir});if(r.response!==0)return aiModels.packStatus();return aiModels.removeOldDownload();});
+ipcMain.handle('wormez:models-remove-old',async e=>{const win=BrowserWindow.fromWebContents(e.sender);const r=await dialog.showMessageBox(win,{type:'question',buttons:['Delete','Cancel'],defaultId:0,cancelId:1,message:'Delete the old models download?',detail:'WormEZ 1.3.4 downloaded a Python runtime for the models. The models are now built in, so this folder is no longer used.\n\n'+aiModels.oldPackDir});if(r.response!==0)return aiModels.packStatus();return aiModels.removeOldDownload();});
 ipcMain.handle('wormez:petri-status',()=>aiModels.status('dish'));
 ipcMain.handle('wormez:petri-detect',(_e,body)=>aiModels.petriDetect(body));
 ipcMain.handle('wormez:larva-status',()=>aiModels.status('larva'));
@@ -202,3 +204,16 @@ app.on('window-all-closed', () => {
 });
 
 require('./video-edit-service.cjs')({ipcMain,app,BrowserWindow,dialog,toolPath,runTool,root:app.isPackaged?path.join(process.resourcesPath,'app'):path.join(__dirname,'..')});
+
+
+// ---- Crash recovery: the workspace autosaves here; a lock file left behind means the last run ended unexpectedly.
+const recoveryDir=()=>path.join(app.getPath('userData'),'Recovery'),lockFile=()=>path.join(recoveryDir(),'running.lock'),recoveryFile=()=>path.join(recoveryDir(),'session.bin');
+let lastRunCrashed=false;
+const recoveryReady=app.whenReady().then(async()=>{await fs.mkdir(recoveryDir(),{recursive:true});lastRunCrashed=await fs.access(lockFile()).then(()=>true,()=>false);if(!lastRunCrashed)await fs.rm(recoveryFile(),{force:true});await fs.writeFile(lockFile(),String(process.pid));});
+app.on('will-quit',()=>{const f=require('fs');for(const p of [lockFile(),recoveryFile()])try{f.rmSync(p,{force:true});}catch{}});
+ipcMain.handle('wormez:recovery-save',async(_e,data)=>{await recoveryReady;const f=recoveryFile();await fs.writeFile(f+'.tmp',require('v8').serialize(data));await fs.rename(f+'.tmp',f);return true;});
+ipcMain.handle('wormez:recovery-clear',async()=>{await recoveryReady;lastRunCrashed=false;await fs.rm(recoveryFile(),{force:true});return true;});
+ipcMain.handle('wormez:recovery-check',async()=>{await recoveryReady;if(!lastRunCrashed)return null;try{const d=require('v8').deserialize(await fs.readFile(recoveryFile()));await fs.access(d.path);return {...d,url:pathToFileURL(d.path).href};}catch{return null;}});
+
+// ---- Temp housekeeping: converted copies and abandoned recordings live under the OS temp folder; old ones are removed at launch.
+app.whenReady().then(()=>setTimeout(async()=>{for(const [dir,days] of [['WormEZ-converted',7],['WormEZ-recordings',30]]){const root=path.join(app.getPath('temp'),dir);let names=[];try{names=await fs.readdir(root);}catch{continue;}for(const n of names){const f=path.join(root,n);try{const st=await fs.stat(f);if(Date.now()-st.mtimeMs>days*864e5)await fs.rm(f,{force:true});}catch{}}}},8000));

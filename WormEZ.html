@@ -783,7 +783,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     $('undoBtn').disabled=!undoStack.length;$('redoBtn').disabled=!redoStack.length;
     $('undoBtn').title=undoStack.length?'Undo '+undoStack.at(-1).label:'Nothing to undo';$('redoBtn').title=redoStack.length?'Redo '+redoStack.at(-1).label:'Nothing to redo';
   }
-  function remember(label){undoStack.push({label,state:snapshot()});if(undoStack.length>20)undoStack.shift();redoStack.length=0;historyButtons();}
+  function remember(label){undoStack.push({label,state:snapshot()});if(undoStack.length>100)undoStack.shift();redoStack.length=0;historyButtons();}
   function restoreHistory(from,to){
     if(!from.length)return;const entry=from.pop();to.push({label:entry.label,state:snapshot()});
     resetAreaView();
@@ -801,7 +801,20 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     else setStatus('idle',(from===undoStack?'Undid ':'Redid ')+entry.label);
   }
   $('undoBtn').onclick=()=>restoreHistory(undoStack,redoStack);$('redoBtn').onclick=()=>restoreHistory(redoStack,undoStack);
-  document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable)return;const key=e.key.toLowerCase();if(key==='z'||key==='y'){e.preventDefault();restoreHistory(key==='y'||e.shiftKey?redoStack:undoStack,key==='y'||e.shiftKey?undoStack:redoStack);}});
+  // Edit commands: the macOS menu calls __wormezEdit; Windows has no menu, so the key handler calls it.
+  let anchorClipboard=null;
+  const editingText=()=>{const t=document.activeElement;return !!t&&(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable);};
+  window.__wormezEdit=cmd=>{
+    if(editingText()||document.querySelector('.settings-scrim,dialog[open]'))return false;
+    if(cmd==='undo'){restoreHistory(undoStack,redoStack);return true;}
+    if(cmd==='redo'){restoreHistory(redoStack,undoStack);return true;}
+    if(cmd==='copy'){const k=S.keyframes.find(p=>p.frame===S.selectedAnchorFrame);if(!k)return false;anchorClipboard={x:k.x,y:k.y,frame:k.frame};setStatus('idle',`Copied anchor from frame ${k.frame+1}. Go to another frame and paste.`);return true;}
+    if(cmd==='paste'){if(!anchorClipboard||!S.loaded)return false;if(S.running&&!activeJob?.paused){setStatus('idle','Pause analysis before pasting an anchor.');return true;}const f=S.currentFrame;correctAnchor(f,anchorClipboard.x,anchorClipboard.y,'paste');S.selectedAnchorFrame=f;renderKeyframes();renderSelectedAnchorCard();redrawOverlay();setStatus('idle',`Pasted anchor on frame ${f+1}.`);return true;}
+    return false;
+  };
+  document.addEventListener('keydown',e=>{if(window.wormezDesktop?.platform==='darwin'||!(e.ctrlKey||e.metaKey)||e.altKey||editingText())return;const key=e.key.toLowerCase(),cmd=key==='z'?(e.shiftKey?'redo':'undo'):key==='y'?'redo':key==='c'?'copy':key==='v'?'paste':null;if(cmd&&window.__wormezEdit(cmd))e.preventDefault();});
+  function historyList(){return {undo:undoStack.map(e=>e.label),redo:redoStack.map(e=>e.label).reverse()};}
+  function historyGo(steps){for(let i=0;i<Math.abs(steps);i++)steps<0?restoreHistory(undoStack,redoStack):restoreHistory(redoStack,undoStack);}
 
   // ================= canvas sizing =================
   function sizeCanvases() {
@@ -1953,6 +1966,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   $('errorPanel').addEventListener('toggle',positionVideoIssue);
   $('errorPanel').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();$('dismissErrors').click();}});
   // In-app replacement for window.confirm(): same look as Settings, Escape cancels, Enter confirms.
+  window.__wormezAskConfirm=(...a)=>askConfirm(...a);
   function askConfirm(title,text,okLabel='OK',danger=false){
     return new Promise(resolve=>{
       const d=document.createElement('dialog');d.className='wz-confirm';d.setAttribute('aria-labelledby','wzConfirmTitle');
@@ -3012,7 +3026,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   }
   function correctAnchor(frame,x,y,reviewSource='manual') {
     if(S.running&&!activeJob?.paused)return;
-    remember('anchor correction');
+    remember(reviewSource==='paste'?'paste anchor':S.keyframes.some(p=>p.frame===frame)?'move anchor':'place anchor');
     const proposal=S.proposals.find(p=>p.frame===frame&&p.boundary);if(proposal)acceptProposalBoundary(proposal);
     const range=editRange(frame),bounds=visibleBounds();if(frame===bounds.start)S.boundaryFrames.start=frame;if(frame===bounds.end)S.boundaryFrames.end=frame;
     if(!S.seeded){S.seeded=true;S.seedPos={frame,x,y};S.lastPos={x,y};reference=null;}
@@ -3444,7 +3458,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   function relabelFit(){const analyzed=!!S.analysisResult;orientTrack();captureFit(S.fitArtifact?.complete!==false);recompute();showReview();saveResult();if(analyzed)window.__wormez.workspace?.calculate(false);}
   function workspaceSnapshot(){if(!S.loaded)return null;return structuredClone({...resultSnapshot(),...Object.fromEntries(historyFields.map(k=>[k,S[k]])),reference,ready:boundaryReady(),totalFrames:S.totalFrames,proposals:S.proposals,proposalReviewIndex:S.proposalReviewIndex,undo:undoStack,redo:redoStack,workspaceStage:S.workspaceStage,analysisChoices:S.analysisChoices});}
   function restoreWorkspaceSession(data){for(const k of historyFields)if(k in data)S[k]=structuredClone(data[k]);reference=structuredClone(data.reference);S.analysisChoices={movement:true,bending:true,curvature:true};S.proposals=structuredClone(data.proposals||[]);S.proposalReviewIndex=data.proposalReviewIndex||0;undoStack.splice(0,undoStack.length,...(data.undo||[]));redoStack.splice(0,redoStack.length,...(data.redo||[]));if(S.track.length)restoreFitMetadata(data.fitMeta);S.analysisResult=data.analysisResult||null;S.workspaceStage=data.workspaceStage||(S.track.length?'analyze':'setup');S.running=S.preparing=false;setWorkflow(S.track.length?'results':boundaryReady()?'ready':'reviewingBoundary','Restored video setup.');S.workspaceStage=data.workspaceStage||(S.track.length?'analyze':'setup');els.fpsIn.value=S.fps;els.scrubber.max=S.totalFrames-1;els.frameTotal.textContent=S.totalFrames;syncScale();renderKeyframes();renderProposals();transport();recompute();showReview();seekToFrame(S.currentFrame||0);}
-  window.__wormez = { redraw:()=>redrawOverlay(), actions:{setAnalysisPaused,stopAnalysis,resetSession,acceptReviewAnchor,confirmPendingAnchor,cancelPendingAnchor,nextProposalReview},getPlaybackState:()=>({playing:playback,seeking:video.seeking}),getHistoryState:()=>({undo:undoStack.length,redo:redoStack.length}),fitSettingsKey,captureFit,workspaceSnapshot,restoreWorkspaceSession,boundaryReady,getFit:()=>S.fitArtifact,saveResult,clearDecodedCache,buildPointsCsv,buildEvidenceCsv,saveFile:save,seekToFrame,cancelTracking,orientTrack,async discoverIndividuals(){const job=new T.Job();job.id=++S.jobId;job.clipId=S.clipId;activeJob=job;S.running=true;setWorkflow('analyzing','Finding individual worms.');transport();try{return await discoverMultipleWorms(job,(await runtime()).cv);}finally{if(activeJob===job){activeJob=null;S.running=false;setWorkflow('reviewingBoundary','Review visible boundaries for each selected worm.');transport();}}},async openWorkspaceFile(file,session){if(file.native){const owner=sourceIntent.begin();let result=file;if(!/\.(mp4|mov|m4v|webm)$/i.test(file.name))result=await window.wormezDesktop.convertVideo(file.path);if(!sourceIntent.current(owner))throw new Error('Video selection changed.');loadNativeVideo(result,false,session);}else loadFile(file,false,session);},async fitBody(){if(!boundaryReady())throw new Error('Approve the visible start and end first.');const owner=S.clipId,run=startAnalysis(S.fitArtifact?.complete&&S.fitArtifact.settingsKey===fitSettingsKey()?reanalysisRange(S.currentFrame):null),job=activeJob;await run;if(owner!==S.clipId||(job?.cancelled&&S.workflowPhase!=='error')){const error=new Error('Analysis was cancelled.');error.code='cancelled';throw error;}if(!S.fitArtifact?.complete||S.workflowPhase==='error')throw new Error(S.errors.at(-1)?.message||'Body fitting did not finish.');return S.fitArtifact;},
+  window.__wormez = { redraw:()=>redrawOverlay(), actions:{setAnalysisPaused,stopAnalysis,resetSession,acceptReviewAnchor,confirmPendingAnchor,cancelPendingAnchor,nextProposalReview},getPlaybackState:()=>({playing:playback,seeking:video.seeking}),getHistoryState:()=>({undo:undoStack.length,redo:redoStack.length}),historyList,historyGo,fitSettingsKey,captureFit,workspaceSnapshot,restoreWorkspaceSession,boundaryReady,getFit:()=>S.fitArtifact,saveResult,clearDecodedCache,buildPointsCsv,buildEvidenceCsv,saveFile:save,seekToFrame,cancelTracking,orientTrack,async discoverIndividuals(){const job=new T.Job();job.id=++S.jobId;job.clipId=S.clipId;activeJob=job;S.running=true;setWorkflow('analyzing','Finding individual worms.');transport();try{return await discoverMultipleWorms(job,(await runtime()).cv);}finally{if(activeJob===job){activeJob=null;S.running=false;setWorkflow('reviewingBoundary','Review visible boundaries for each selected worm.');transport();}}},async openWorkspaceFile(file,session){if(file.native){const owner=sourceIntent.begin();let result=file;if(!/\.(mp4|mov|m4v|webm)$/i.test(file.name))result=await window.wormezDesktop.convertVideo(file.path);if(!sourceIntent.current(owner))throw new Error('Video selection changed.');loadNativeVideo(result,false,session);}else loadFile(file,false,session);},async fitBody(){if(!boundaryReady())throw new Error('Approve the visible start and end first.');const owner=S.clipId,run=startAnalysis(S.fitArtifact?.complete&&S.fitArtifact.settingsKey===fitSettingsKey()?reanalysisRange(S.currentFrame):null),job=activeJob;await run;if(owner!==S.clipId||(job?.cancelled&&S.workflowPhase!=='error')){const error=new Error('Analysis was cancelled.');error.code='cancelled';throw error;}if(!S.fitArtifact?.complete||S.workflowPhase==='error')throw new Error(S.errors.at(-1)?.message||'Body fitting did not finish.');return S.fitArtifact;},
  get areaDiagnostics(){return{scans:areaView.scans,samples:areaView.samples.length,pending:areaView.scanning};}, refreshReview:showReview, buildSeries, buildXlsxBlob, buildPdfBlob, buildCharts, recompute, state:S, runVerification, correctAnchor, deleteAnchor, doReset, runtime, get job(){return activeJob;},get workerPool(){return{threads:passWorkers.pool.length,states:passWorkers.pool.reduce((n,w)=>n+w.active,0),pending:passWorkers.pool.reduce((n,w)=>n+w.pending.size,0)}} };
 
   els.exportXlsx.addEventListener('click', async () => {
@@ -3466,5 +3480,13 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
 <script>window.WORMEZ_BUILD='1.3.8+20261206.popup-polish';</script>
 <script src="./dist-ui/wormez-ui.js?v=20261109-thorough-fixes"></script>
 
+<script>
+/* Crash recovery: autosave the open video's workspace (anchors, setup, undo history) every few seconds;
+   after an unexpected quit, offer to reopen it where it was left. */
+(()=>{const d=window.wormezDesktop;if(!d?.recoverySave)return;let lastKey='';
+  setInterval(()=>{const w=window.__wormez,S=w&&w.state;if(!w||!S||!S.loaded||S.running||S.preparing)return;const file=S.sourceFile;let path=file?.path;if(!path&&file instanceof File)try{path=d.nativeVideoPath(file);}catch{}if(!path)return;const h=w.getHistoryState(),key=[path,h.undo,h.redo,S.keyframes.length,S.track.length,S.currentFrame,S.fps,S.mmPerPixel].join('|');if(key===lastKey)return;lastKey=key;let snapshot;try{snapshot=w.workspaceSnapshot();}catch{return;}if(snapshot)d.recoverySave({path,name:file.name||path.split(/[\\/]/).pop(),savedAt:Date.now(),snapshot}).catch(()=>{});},4000);
+  window.addEventListener('load',()=>setTimeout(async()=>{const r=await d.recoveryCheck().catch(()=>null);if(!r)return;const when=new Date(r.savedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});const ok=await (window.__wormezAskConfirm||(async(t,x)=>confirm(t+'\n\n'+x)))('Restore your last session?',`WormEZ closed unexpectedly. Reopen “${r.name}” with the anchors, setup and edit history saved at ${when}?`,'Restore',false);if(!ok){d.recoveryClear();return;}try{await window.__wormez.openWorkspaceFile({native:true,name:r.name,path:r.path,url:r.url},r.snapshot);}catch(e){console.error(e);}},1500));
+})();
+</script>
 </body>
 </html>
