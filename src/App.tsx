@@ -7,7 +7,7 @@ import {derivePhase,getLegacy,phaseCopy} from './legacy';
 import {initialWorkflow,workflowReducer,type WorkflowPhase} from './workflow';
 import {WorkScrollbar} from './WorkScrollbar';
 import {UpdateCard} from './UpdateCard';
-import {AiModelsPrompt,AiModelsSection} from './AiModels';
+import {AiModelsSection} from './AiModels';
 import './ui.css';
 import {BiologyScreensaver} from './BiologyScreensaver';
 import {FluidPanels} from './FluidPanels';
@@ -143,7 +143,7 @@ export default function App(){
   const stageNames=['Videos','Setup','Analyze','Results'];
   const previewStage=hoverStage??openedStage;
   return <>
-    <FluidPanels /><WorkspaceGlass enabled={glass} /><WorkScrollbar /><UpdateCard /><AiModelsPrompt /><BiologyScreensaver enabled={factsEnabled} idleMs={screensaverSeconds*1000} />
+    <FluidPanels /><WorkspaceGlass enabled={glass} /><WorkScrollbar /><UpdateCard /><BiologyScreensaver enabled={factsEnabled} idleMs={screensaverSeconds*1000} />
     <aside className={"app-sidebar"} aria-label="WormEZ workspace">
       <div className="sidebar-top"><div className="app-identity"><strong className="app-wordmark"><Wordmark /></strong><span className="app-tagline">Larval motion analysis</span></div><img className="collapsed-brand" src="./lib/wormez-mark.svg" alt="WormEZ" /></div>
       <div className="sidebar-label">Workspace</div>

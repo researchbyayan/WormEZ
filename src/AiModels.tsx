@@ -1,97 +1,30 @@
-import {useEffect,useRef,useState} from 'react';
-import {useDialogFocus} from './useDialogFocus';
+import {useEffect,useState} from 'react';
 
-/* Optional AI models: Petri dish detection and motion hints. Find Larva is built in (Rust, no download). The app asks once on first
-   launch, again whenever a feature needs them, and from Settings > AI Models. Installing downloads a
-   private Python runtime and the model weights; nothing leaves the computer afterwards. */
-type Progress={step:string;stepIndex?:number;steps?:number;detail?:string;fraction?:number;error?:string};
-type PackStatus={installed:boolean;runtime:string|null;folder:string;estimatedBytes:number;installing:Progress|null;supported:boolean;postProcessor:boolean};
-type ModelsBridge={modelsStatus:()=>Promise<PackStatus>;installModels:()=>Promise<{started:boolean;reason?:string}>;cancelModelsInstall:()=>Promise<boolean>;removeModels:()=>Promise<PackStatus>;onModelsProgress:(fn:(p:Progress)=>void)=>()=>void};
+/* Settings > AI Models. The larva finder, Petri dish finder and motion hints are built into the app and
+   run on this computer (ONNX Runtime, driven from Rust). Nothing to install. WormEZ 1.3.4 downloaded a
+   Python runtime for them; this page offers to delete that leftover folder. */
+type ModelStatus={available:boolean;reason?:string};
+type PackStatus={builtIn:boolean;ready:boolean;models:Record<'larva'|'dish'|'tapir',ModelStatus>;oldDownload:string|null};
+type ModelsBridge={modelsStatus:()=>Promise<PackStatus>;removeOldModels:()=>Promise<PackStatus>};
 const bridge=()=>(window as unknown as {wormezDesktop?:Partial<ModelsBridge>}).wormezDesktop?.modelsStatus?(window as unknown as {wormezDesktop:ModelsBridge}).wormezDesktop:null;
-const PROMPT_KEY='wormez.aiModelsPrompt';
 const FEATURES=[
-  ['fa-circle-notch','Petri dish detection','Finds the dish rim for millimetre calibration.'],
-  ['fa-route','Motion hints','Helps Recover Gaps when the larva is hard to follow.']
+  ['larva','fa-search-location','Find Larva','Places the first anchor on the larva for you.'],
+  ['dish','fa-circle-notch','Petri dish detection','Finds the dish rim for millimetre calibration.'],
+  ['tapir','fa-route','Motion hints','Helps Recover Gaps when the larva is hard to follow.']
 ] as const;
-const gb=(b:number)=>`${(b/1e9).toFixed(1)} GB`;
 
-function useModels(){
-  const [status,setStatus]=useState<PackStatus|null>(null);
-  const [progress,setProgress]=useState<Progress|null>(null);
-  useEffect(()=>{const b=bridge();if(!b)return;let live=true;
-    b.modelsStatus().then(s=>{if(live){setStatus(s);if(s.installing)setProgress(s.installing);}});
-    // Install progress counts as activity so the screensaver doesn't start the moment the dialog closes.
-    const off=b.onModelsProgress(p=>{setProgress(p);window.dispatchEvent(new Event('pointermove'));if(p.step==='done'||p.step==='failed')b.modelsStatus().then(s=>{setStatus(s);if(p.step==='done')window.dispatchEvent(new Event('wormez:models-ready'));});});
-    return()=>{live=false;off();};},[]);
-  const busy=!!progress&&progress.step!=='done'&&progress.step!=='failed';
-  return {status,setStatus,progress,setProgress,busy,
-    install:async()=>{const b=bridge();if(!b)return;setProgress({step:'starting',stepIndex:0,steps:4,fraction:0});const r=await b.installModels();if(!r.started)setProgress({step:'failed',error:r.reason||'Could not start'});},
-    cancel:()=>bridge()?.cancelModelsInstall(),
-    remove:async()=>{const b=bridge();if(!b)return;setStatus(await b.removeModels());setProgress(null);}};
-}
-
-function InstallProgress({progress,onCancel}:{progress:Progress;onCancel:()=>void}){
-  const overall=progress.steps?Math.min(1,((progress.stepIndex||1)-1+(progress.fraction||0))/progress.steps):0;
-  return <div className="ai-progress" role="status" aria-live="polite">
-    <div className="ai-progress-head"><strong>{progress.step==='starting'?'Preparing':progress.step}</strong><span>Step {Math.max(1,progress.stepIndex||1)} of {progress.steps||4}</span></div>
-    <div className="ai-bar"><span style={{width:`${Math.round(overall*100)}%`}} /></div>
-    <small>{progress.detail||' '}</small>
-    <button type="button" className="btn" onClick={onCancel}>Cancel</button>
-  </div>;
-}
-
-function FeatureList(){
-  return <ul className="ai-features">{FEATURES.map(([icon,name,text])=><li key={name}><i className={`fas ${icon}`} aria-hidden="true" /><span><strong>{name}</strong><small>{text}</small></span></li>)}</ul>;
-}
-
-/* Modal: first launch (once) and whenever a feature needs the models. */
-export function AiModelsPrompt(){
-  const {status,progress,busy,install,cancel}=useModels();
-  const [open,setOpen]=useState(false);
-  const [feature,setFeature]=useState<string|null>(null);
-  const panel=useRef<HTMLElement>(null);
-  useDialogFocus(open,panel,()=>{if(!busy)close();});
-  useEffect(()=>{const onNeed=(e:Event)=>{setFeature((e as CustomEvent).detail?.feature||null);setOpen(true);};window.addEventListener('wormez:models-needed',onNeed);return()=>window.removeEventListener('wormez:models-needed',onNeed);},[]);
-  useEffect(()=>{if(!status||status.installed||!status.supported)return;let asked:string|null=null;try{asked=localStorage.getItem(PROMPT_KEY);}catch{}if(!asked&&!status.runtime){const t=setTimeout(()=>setOpen(true),1500);return()=>clearTimeout(t);}},[status]);
-  useEffect(()=>{if(progress?.step==='done'&&open){const t=setTimeout(()=>setOpen(false),1600);return()=>clearTimeout(t);}},[progress,open]);
-  function close(){try{localStorage.setItem(PROMPT_KEY,'asked');}catch{}setOpen(false);}
-  if(!open||!status)return null;
-  const done=progress?.step==='done',failed=progress?.step==='failed';
-  return <div className="settings-scrim ai-scrim" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)close();}}>
-    <section ref={panel} className="settings-modal ai-modal" role="dialog" aria-modal="true" aria-labelledby="aiModelsTitle">
-      <header><strong id="aiModelsTitle">{done?'AI models are ready':feature?`${feature} needs the AI models`:'Turn on the AI helpers?'}</strong>{!busy&&<button type="button" className="settings-close" onClick={close} aria-label="Close"><i className="fas fa-times" aria-hidden="true" /></button>}</header>
-      <div className="ai-body">
-        {done?<p className="ai-done"><i className="fas fa-check-circle" aria-hidden="true" /> Installed. {feature?`Try ${feature} again.`:'Dish detection and motion hints are now available.'}</p>:<>
-          <p>WormEZ works without them, and Find Larva is already built in. Installing adds:</p>
-          <FeatureList />
-          {!status.supported?<p className="ai-note">AI models are not available for this computer.</p>:busy&&progress?<InstallProgress progress={progress} onCancel={cancel} />:<>
-            {failed&&<p className="ai-error" role="alert"><i className="fas fa-exclamation-triangle" aria-hidden="true" /> {progress?.error}</p>}
-            <p className="ai-note">One-time download of about {gb(status.estimatedBytes)}, which needs an internet connection and takes 5 to 15 minutes. After that everything runs on this computer, and videos are never uploaded.</p>
-            <div className="ai-actions"><button type="button" className="btn" onClick={close}>Not now</button><button type="button" className="btn primary" onClick={install}><i className="fas fa-download" aria-hidden="true" /> {failed?'Try again':'Install AI models'}</button></div>
-          </>}
-        </>}
-      </div>
-    </section>
-  </div>;
-}
-
-/* Settings > AI Models */
 export function AiModelsSection(){
-  const {status,progress,busy,install,cancel,remove}=useModels();
+  const [status,setStatus]=useState<PackStatus|null>(null);
+  const [busy,setBusy]=useState(false);
+  useEffect(()=>{let live=true;bridge()?.modelsStatus().then(s=>{if(live)setStatus(s);});return()=>{live=false;};},[]);
   if(!bridge())return <><h2>AI models</h2><p className="ai-note">AI models need the WormEZ desktop app.</p></>;
   if(!status)return <><h2>AI models</h2></>;
-  const failed=progress?.step==='failed';
   return <>
     <h2>AI models</h2>
-    <div className="settings-row"><div><strong>Status</strong><small>{status.installed?'Installed. Everything runs on this computer.':status.runtime?`Using the developer runtime (${status.runtime.replace('dev:','')}).`:'Not installed. WormEZ works without them.'}</small></div>
-      <span className={`ai-pill ${status.installed||status.runtime?'ok':''}`}>{status.installed||status.runtime?'Ready':'Off'}</span></div>
-    <FeatureList />
-    {busy&&progress?<InstallProgress progress={progress} onCancel={cancel} />:<>
-      {failed&&<p className="ai-error" role="alert"><i className="fas fa-exclamation-triangle" aria-hidden="true" /> {progress?.error}</p>}
-      {status.installed?<div className="settings-row"><div><strong>Remove AI models</strong><small>Frees about {gb(status.estimatedBytes)}. You can install them again at any time.</small></div><button type="button" className="btn" onClick={remove}>Remove</button></div>
-        :status.supported?<div className="settings-row"><div><strong>Install AI models</strong><small>One-time download of about {gb(status.estimatedBytes)}.</small></div><button type="button" className="btn primary" onClick={install}><i className="fas fa-download" aria-hidden="true" /> Install</button></div>
-        :<p className="ai-note">AI models are not available for this computer.</p>}
-    </>}
-    {!status.postProcessor&&<p className="ai-error">This build is missing the model post-processor (wormez-post), so the models cannot be used.</p>}
+    <div className="settings-row"><div><strong>Status</strong><small>{status.ready?'Built in. Everything runs on this computer, and videos are never uploaded.':'Some models are missing from this build.'}</small></div>
+      <span className={`ai-pill ${status.ready?'ok':''}`}>{status.ready?'Ready':'Incomplete'}</span></div>
+    <ul className="ai-features">{FEATURES.map(([key,icon,name,text])=>{const m=status.models[key];return <li key={key}><i className={`fas ${icon}`} aria-hidden="true" /><span><strong>{name}</strong><small>{m?.available?text:m?.reason||'Unavailable'}</small></span></li>;})}</ul>
+    {status.oldDownload&&<div className="settings-row"><div><strong>Old AI models download</strong><small>WormEZ 1.3.4 downloaded about 1.7 GB for the models. They are built in now, so you can delete it.</small></div>
+      <button type="button" className="btn" disabled={busy} onClick={async()=>{const b=bridge();if(!b)return;setBusy(true);try{setStatus(await b.removeOldModels());}finally{setBusy(false);}}}>Delete</button></div>}
   </>;
 }

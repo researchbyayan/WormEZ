@@ -1,12 +1,11 @@
-//! Built-in larva finder: RF-DETR Small exported to ONNX, run in pure Rust (tract). No Python.
+//! Built-in larva finder: RF-DETR Small exported to ONNX, run with ONNX Runtime from Rust. No Python.
 //! Pre/post-processing mirrors rfdetr 1.5.2 `predict`: RGB in [0,1], ImageNet normalisation,
 //! bilinear (antialiased) resize to 512x512, sigmoid over logits, top-300 over queries x classes,
 //! cxcywh -> xyxy scaled to source pixels, keep scores above the threshold.
-use std::sync::{Mutex, OnceLock};
 use base64::Engine;
 use image::{imageops::FilterType, DynamicImage};
+use ndarray::{Array4, ArrayD};
 use serde::Deserialize;
-use tract_onnx::prelude::*;
 
 use crate::rank::{self, Context, Det};
 
@@ -14,9 +13,6 @@ pub const RES: u32 = 512;
 const MEAN: [f32; 3] = [0.485, 0.456, 0.406];
 const STD: [f32; 3] = [0.229, 0.224, 0.225];
 const NUM_SELECT: usize = 300;
-
-type Model = std::sync::Arc<TypedRunnableModel>;
-static MODEL: OnceLock<Mutex<Option<(String, Model)>>> = OnceLock::new();
 
 #[derive(Deserialize, Debug)]
 pub struct Request {
@@ -27,36 +23,18 @@ pub struct Request {
 }
 fn default_threshold() -> f32 { 0.3 }
 
-fn load(path: &str) -> Result<Model, String> {
-    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).clamp(1, 8);
-    tract_linalg::multithread::set_default_executor(
-        tract_linalg::multithread::Executor::multithread(threads));
-    tract_onnx::onnx().model_for_path(path)
-        .and_then(|m| m.with_input_fact(0, f32::fact([1, 3, RES as usize, RES as usize]).into()))
-        .and_then(|m| m.into_optimized()).and_then(|m| m.into_runnable())
-        .map_err(|e| format!("Could not load the larva model: {e}"))
-}
-
-/// Runs `f` with the model at `path`, loading it once and keeping it for later calls.
-fn with_model<T>(path: &str, f: impl FnOnce(&Model) -> Result<T, String>) -> Result<T, String> {
-    let cell = MODEL.get_or_init(|| Mutex::new(None));
-    let mut guard = cell.lock().map_err(|_| "Larva model lock poisoned".to_string())?;
-    if guard.as_ref().map(|(p, _)| p != path).unwrap_or(true) { *guard = Some((path.to_string(), load(path)?)); }
-    f(&guard.as_ref().unwrap().1)
-}
-
 /// Loads the model ahead of the first Find Larva click (the app calls this in the background at start-up).
-pub fn warm(path: &str) -> Result<(), String> { with_model(path, |_| Ok(())) }
+pub fn warm(path: &str) -> Result<(), String> { crate::onnx::warm(path) }
 
 /// Normalised NCHW tensor for an RGB image.
-pub fn preprocess(img: &DynamicImage) -> Tensor {
+pub fn preprocess(img: &DynamicImage) -> ArrayD<f32> {
     let small = image::imageops::resize(&img.to_rgb32f(), RES, RES, FilterType::Triangle);
     let n = RES as usize;
-    let mut arr = tract_ndarray::Array4::<f32>::zeros((1, 3, n, n));
+    let mut arr = Array4::<f32>::zeros((1, 3, n, n));
     for (x, y, p) in small.enumerate_pixels() {
         for c in 0..3 { arr[[0, c, y as usize, x as usize]] = (p[c] - MEAN[c]) / STD[c]; }
     }
-    arr.into()
+    arr.into_dyn()
 }
 
 /// boxes: [Q*4] cxcywh relative; logits: [Q*C]. Returns detections in source pixels, best first.
@@ -73,19 +51,23 @@ pub fn postprocess(boxes: &[f32], logits: &[f32], classes: usize, w: f64, h: f64
 }
 
 pub fn detect(req: &Request) -> Result<serde_json::Value, String> {
+    let t0 = std::time::Instant::now();
     let bytes = base64::engine::general_purpose::STANDARD.decode(req.image.trim()).map_err(|e| format!("Bad image data: {e}"))?;
     let img = image::load_from_memory(&bytes).map_err(|e| format!("Could not read the image: {e}"))?;
     let (w, h) = (img.width() as f64, img.height() as f64);
+    let t1 = t0.elapsed();
     let input = preprocess(&img);
-    let out = with_model(&req.model, |m| m.run(tvec!(input.into())).map_err(|e| format!("Larva model failed: {e}")))?;
-    let (bt, lt) = (out[0].to_plain_array_view::<f32>().map_err(|e| e.to_string())?, out[1].to_plain_array_view::<f32>().map_err(|e| e.to_string())?);
+    let t2 = t0.elapsed();
+    let out = crate::onnx::run(&req.model, &[("images", input)], &["boxes", "logits"])?;
+    let (bt, lt) = (&out[0], &out[1]);
+    if std::env::var_os("WORMEZ_TIMING").is_some() { eprintln!("decode {:?} preprocess {:?} infer {:?}", t1, t2 - t1, t0.elapsed() - t2); }
     let classes = *lt.shape().last().unwrap_or(&1);
     let dets = postprocess(bt.as_slice().unwrap_or(&[]), lt.as_slice().unwrap_or(&[]), classes, w, h, req.threshold);
     let ranked = rank::rank(&rank::Request { detections: dets.clone(), width: w, height: h, context: req.context.clone() });
     Ok(serde_json::json!({
         "detections": dets, "width": w, "height": h,
         "best": ranked.best, "ambiguous": ranked.ambiguous, "considered": dets.len(),
-        "candidates": ranked.ranked.into_iter().take(5).collect::<Vec<_>>(), "ranker": "rust", "backend": "RF-DETR Small, built in (Rust)"
+        "candidates": ranked.ranked.into_iter().take(5).collect::<Vec<_>>(), "ranker": "rust", "backend": "RF-DETR Small, built in (ONNX Runtime)"
     }))
 }
 

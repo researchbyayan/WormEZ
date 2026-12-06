@@ -144,19 +144,17 @@ ipcMain.handle('wormez:save-file', async (_event, {suggestedName,data}) => {
 });
 
 // Optional AI models: Python runs the networks, Rust (wormez-post) ranks detections and fits the dish rim.
-const aiModels=require('./ai-models.cjs').createAiModels({app,send:value=>{for(const w of BrowserWindow.getAllWindows())if(!w.isDestroyed())w.webContents.send('wormez:models-progress',value);}});
+const aiModels=require('./ai-models.cjs').createAiModels({app});
 ipcMain.handle('wormez:models-status',()=>aiModels.packStatus());
-ipcMain.handle('wormez:models-install',()=>aiModels.install());
-ipcMain.handle('wormez:models-cancel',()=>aiModels.cancel());
-ipcMain.handle('wormez:models-remove',async e=>{const win=BrowserWindow.fromWebContents(e.sender);const r=await dialog.showMessageBox(win,{type:'warning',buttons:['Remove','Cancel'],defaultId:1,cancelId:1,message:'Remove the AI models?',detail:'Find Larva, Petri dish detection and motion hints will stop working until you install them again. Your videos and results are not affected.'});if(r.response!==0)return aiModels.packStatus();return aiModels.remove();});
-ipcMain.handle('wormez:petri-status',()=>aiModels.modelStatus('/petri/status'));
+ipcMain.handle('wormez:models-remove-old',async e=>{const win=BrowserWindow.fromWebContents(e.sender);const r=await dialog.showMessageBox(win,{type:'question',buttons:['Delete','Cancel'],defaultId:0,cancelId:1,message:'Delete the old AI models download?',detail:'WormEZ 1.3.4 downloaded a Python runtime for the AI models. The models are now built in, so this folder is no longer used.\n\n'+aiModels.oldPackDir});if(r.response!==0)return aiModels.packStatus();return aiModels.removeOldDownload();});
+ipcMain.handle('wormez:petri-status',()=>aiModels.status('dish'));
 ipcMain.handle('wormez:petri-detect',(_e,body)=>aiModels.petriDetect(body));
-ipcMain.handle('wormez:larva-status',()=>aiModels.larvaStatus());
+ipcMain.handle('wormez:larva-status',()=>aiModels.status('larva'));
 ipcMain.handle('wormez:larva-detect',(_e,body)=>aiModels.larvaDetect(body));
-ipcMain.handle('wormez:tapir-status',()=>aiModels.modelStatus('/tapir/status'));
+ipcMain.handle('wormez:tapir-status',()=>aiModels.status('tapir'));
 ipcMain.handle('wormez:tapir-track',(_e,body)=>aiModels.tapirTrack(body));
 app.on('will-quit',()=>aiModels.shutdown());
-app.whenReady().then(()=>setTimeout(()=>aiModels.warmLarva(),4000));
+app.whenReady().then(()=>setTimeout(()=>aiModels.warm(),4000));
 
 ipcMain.handle('wormez:window-state',e=>{const win=BrowserWindow.fromWebContents(e.sender);const prefs=readWindowPrefs();return {maximized:!!win&&isTrueMaximized(win),trueMaximize:!!prefs.trueMaximize};});
 ipcMain.handle('wormez:window-true-maximize',(e,on)=>{writeWindowPrefs({...readWindowPrefs(),trueMaximize:!!on});const win=BrowserWindow.fromWebContents(e.sender);if(win){if(!on&&win.isFullScreen())win.setFullScreen(false);win.setFullScreenable(!!on);}return !!on;});

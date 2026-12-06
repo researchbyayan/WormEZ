@@ -1031,14 +1031,13 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     pts.sort((a,b)=>Math.abs(a.dframe)-Math.abs(b.dframe));
     return {known:pts.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)).slice(0,6),larva_len:Number.isFinite(S.larvaLen)&&S.larvaLen>0?S.larvaLen:null,fps:S.fps||30};
   }
-  function needModels(feature){window.dispatchEvent(new CustomEvent('wormez:models-needed',{detail:{feature}}));}
   $('findLarva').onclick=async()=>{
     if(!S.loaded||S.running||S.pendingAnchor)return;
     const desktop=window.wormezDesktop,btn=$('findLarva'),clip=S.clipId,frame=S.currentFrame,id=++larvaRequest;
     if(!desktop?.larvaDetect){reportError(new Error('Larva detection needs the WormEZ desktop app.'),'Larva detection');return;}
     pauseVideo();setPointerMode('navigate');btn.disabled=true;const label=btn.innerHTML;btn.innerHTML='<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Finding…';
     try{
-      const st=await desktop.larvaStatus();if(st.notInstalled){needModels('Find Larva');return;}if(!st.available)throw new Error(st.reason||'Larva model not installed');
+      const st=await desktop.larvaStatus();if(!st.available)throw new Error(st.reason||'Larva model not installed');
       await seekAsync(frame);drawFrame();const image=frameC.toDataURL('image/jpeg',.92).split(',')[1];
       const res=await desktop.larvaDetect({image,context:larvaContext(frame)});
       if(id!==larvaRequest||clip!==S.clipId||frame!==S.currentFrame||S.running)return;
@@ -1248,7 +1247,6 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       const desktop=window.wormezDesktop;
       const request=async(path,body)=>{if(location.protocol==='file:')throw new Error('Open the local launcher to use dish detection.');const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined);const out=await r.json();if(!r.ok)throw new Error(out.error||'Dish detection failed');return out;};
       const status=desktop?.petriStatus?await desktop.petriStatus():await request('/petri/status');
-      if(status.notInstalled){$('scaleNote').textContent='Dish detection needs the AI models. Mark the rim by clicking points instead, or install them.';needModels('Petri dish detection');return;}
       if(!status.available)throw new Error(status.reason||'Petri dish model not installed');
       await seekAsync(frame);drawFrame();const pixels=fctx.getImageData(0,0,frameC.width,frameC.height),image=frameC.toDataURL('image/jpeg',.9).split(',')[1];
       const result=desktop?.petriDetect?await desktop.petriDetect({image}):await request('/petri/detect',{image});
@@ -2884,7 +2882,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     const stats=S.tapirStats={attempted:0,recovered:0,suggested:0,skipped:0,available:false};
     const desktop=window.wormezDesktop?.tapirStatus;
     if(!desktop&&(location.hostname!=='127.0.0.1'||location.port!=='8765'))return points;
-    try{const status=desktop?await desktop():await fetch('/tapir/status').then(r=>r.ok&&r.json());if(status?.notInstalled&&!S.modelsNudged){S.modelsNudged=true;needModels('Recover Gaps motion hints');}if(!status?.available)return points;await job.checkpoint();stats.available=true;}
+    try{const status=desktop?await desktop():await fetch('/tapir/status').then(r=>r.ok&&r.json());if(!status?.available)return points;await job.checkpoint();stats.available=true;}
     catch{return points;}
     for(const r of T.intervals(points)){
       const a=points.find(p=>p.frame===r.start-1),b=points.find(p=>p.frame===r.end+1);
@@ -3426,7 +3424,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
 </script>
 <script src="./lib/guided-workspace.js?v=20261204-polish"></script>
 <script src="./lib/video-workspace.js?v=20261111-controls"></script>
-<script>window.WORMEZ_BUILD='1.3.5+20261205.built-in-larva';</script>
+<script>window.WORMEZ_BUILD='1.3.6+20261205.built-in-models';</script>
 <script src="./dist-ui/wormez-ui.js?v=20261109-thorough-fixes"></script>
 
 </body>
