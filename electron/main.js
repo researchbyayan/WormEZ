@@ -147,14 +147,18 @@ ipcMain.handle('wormez:save-file', async (_event, {suggestedName,data}) => {
 });
 
 // Optional AI models: Python runs the networks, Rust (wormez-post) ranks detections and fits the dish rim.
-// Replace Electron's default menu (View > Toggle Developer Tools, Help > electronjs.org links).
-// macOS gets a plain WormEZ menu so copy/paste and Quit shortcuts keep working; Windows has no menu bar.
+// Replace Electron's default menu (File/Edit/View/Window/Help, DevTools, electronjs.org links).
+// Windows has no menu bar. macOS always shows the app's own menu, so WormEZ keeps just that one; Edit and
+// Window items sit inside it so copy/paste, undo, minimise and full-screen shortcuts keep working.
 function installAppMenu(){
   if(process.platform!=='darwin'){Menu.setApplicationMenu(null);return;}
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    {label:app.name,submenu:[{role:'about'},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]},
-    {role:'editMenu'},
-    {label:'Window',submenu:[{role:'minimize'},{role:'zoom'},{type:'separator'},{role:'togglefullscreen'},{role:'close'}]}
+    {label:app.name,submenu:[
+      {role:'about'},{type:'separator'},
+      {label:'Edit',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'}]},
+      {label:'Window',submenu:[{role:'minimize'},{role:'zoom'},{role:'togglefullscreen'}]},
+      {type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'close'},{role:'quit'}
+    ]}
   ]));
 }
 app.whenReady().then(installAppMenu);
