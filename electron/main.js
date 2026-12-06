@@ -1,4 +1,4 @@
-const { app, BrowserWindow, session, shell, ipcMain, dialog, nativeTheme, screen } = require('electron');
+const { app, BrowserWindow, session, shell, ipcMain, dialog, nativeTheme, screen, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs/promises');
 const {pathToFileURL}=require('url');
@@ -29,7 +29,10 @@ function createWindow() {
     minWidth: 1000, // sidebar 160 + 20 + fixed 800px video card + 20
     minHeight: 700,
     backgroundColor: process.platform==='darwin'?'#00000000':'#f6f5f0',
-    ...(process.platform==='darwin'?{titleBarStyle:'hidden',trafficLightPosition:{x:20,y:20},transparent:true,vibrancy:'under-window',visualEffectState:'active'}:{}),
+    // No Electron/OS title bar or menu bar: the app draws its own top bar. macOS keeps the traffic lights,
+    // Windows keeps native minimise/maximise/close buttons drawn over the app bar (titleBarOverlay).
+    ...(process.platform==='darwin'?{titleBarStyle:'hidden',trafficLightPosition:{x:20,y:20},transparent:true,vibrancy:'under-window',visualEffectState:'active'}
+      :{titleBarStyle:'hidden',titleBarOverlay:{color:'#f6f5f0',symbolColor:'#3b3a34',height:40},autoHideMenuBar:true}),
     title: 'WormEZ',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -144,6 +147,17 @@ ipcMain.handle('wormez:save-file', async (_event, {suggestedName,data}) => {
 });
 
 // Optional AI models: Python runs the networks, Rust (wormez-post) ranks detections and fits the dish rim.
+// Replace Electron's default menu (View > Toggle Developer Tools, Help > electronjs.org links).
+// macOS gets a plain WormEZ menu so copy/paste and Quit shortcuts keep working; Windows has no menu bar.
+function installAppMenu(){
+  if(process.platform!=='darwin'){Menu.setApplicationMenu(null);return;}
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    {label:app.name,submenu:[{role:'about'},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]},
+    {role:'editMenu'},
+    {label:'Window',submenu:[{role:'minimize'},{role:'zoom'},{type:'separator'},{role:'togglefullscreen'},{role:'close'}]}
+  ]));
+}
+app.whenReady().then(installAppMenu);
 const aiModels=require('./ai-models.cjs').createAiModels({app});
 ipcMain.handle('wormez:models-status',()=>aiModels.packStatus());
 ipcMain.handle('wormez:models-remove-old',async e=>{const win=BrowserWindow.fromWebContents(e.sender);const r=await dialog.showMessageBox(win,{type:'question',buttons:['Delete','Cancel'],defaultId:0,cancelId:1,message:'Delete the old AI models download?',detail:'WormEZ 1.3.4 downloaded a Python runtime for the AI models. The models are now built in, so this folder is no longer used.\n\n'+aiModels.oldPackDir});if(r.response!==0)return aiModels.packStatus();return aiModels.removeOldDownload();});

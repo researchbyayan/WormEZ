@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('wormezDesktop',{
   installUpdate:()=>ipcRenderer.invoke('wormez:update-install'),
   onUpdate:fn=>{const l=(_e,v)=>fn(v);ipcRenderer.on('wormez:update',l);return()=>ipcRenderer.removeListener('wormez:update',l);},
   build:'1.3.6+20261205.built-in-models',
+  platform:process.platform,
   resourceCapacity:()=>ipcRenderer.invoke('wormez:resource-capacity'),
   setAnalysisActive:active=>ipcRenderer.send('wormez:analysis-active',!!active),
   trackingWorkerSource:()=>ipcRenderer.invoke('wormez:tracking-worker-source'),

@@ -116,7 +116,7 @@ export default function App(){
   const [sound,setSound]=useState(()=>preference('wormez.sound','on')!=='off');
   useEffect(()=>{
     document.documentElement.classList.add('react-ui');
-    if('wormezDesktop' in window)document.documentElement.classList.add('desktop-app');
+    if('wormezDesktop' in window){document.documentElement.classList.add('desktop-app');if((window as unknown as {wormezDesktop:{platform?:string}}).wormezDesktop.platform==='win32')document.documentElement.classList.add('win-app');}
     const machine=getLegacy()?.machine;
     const sync=()=>{
       const legacy=getLegacy(),s=legacy?.state,context=machine?.getSnapshot().context,phase=context?.phase??derivePhase(s);

@@ -125,6 +125,8 @@ html.react-ui.desktop-app .app-sidebar{padding-top:57px}
 html.react-ui.desktop-app .app-sidebar::before{content:"";position:absolute;inset:0 0 auto;height:48px;-webkit-app-region:drag}
 html.react-ui.desktop-app .app-bar{-webkit-app-region:drag}
 html.react-ui.desktop-app .app-bar :is(button,summary,input,select){-webkit-app-region:no-drag}
+/* Windows: leave room for the native minimise/maximise/close buttons drawn over the top-right corner. */
+html.react-ui.win-app .app-actions{margin-right:138px}
 html.react-ui.desktop-app[data-glass="on"] .app-sidebar{background:color-mix(in srgb,var(--panel) 56%,transparent);backdrop-filter:blur(32px) saturate(1.3)}
 html.react-ui.desktop-app[data-glass="on"] .app-bar{background:color-mix(in srgb,var(--panel) 58%,transparent);backdrop-filter:blur(30px) saturate(1.25)}
 html.react-ui.desktop-app[data-glass="on"] :is(.controls .panel,.workspace>.adv,.stage>.transport,.pointer-dock,.method-drawer,.diagnostics-drawer){background:color-mix(in srgb,var(--panel) 66%,transparent);backdrop-filter:blur(28px) saturate(1.3)}

@@ -15,7 +15,7 @@ html.ui-booting::after{content:"Initializing";position:fixed;inset:calc(50% + 14
 <script>
 /* Apply the final UI state before first paint so launch never flashes older layouts. */
 (function(){var d=document.documentElement,get=function(k,f){try{return localStorage.getItem(k)||f}catch(e){return f}};
-d.classList.add('react-ui','ui-booting');if('wormezDesktop' in window)d.classList.add('desktop-app');
+d.classList.add('react-ui','ui-booting');if('wormezDesktop' in window){d.classList.add('desktop-app');if(window.wormezDesktop.platform==='win32')d.classList.add('win-app');}
 var t=get('wormez.theme','light');try{if(t==='system'&&!localStorage.getItem('wormez.themeMigrated')){t='light';localStorage.setItem('wormez.theme','light');}localStorage.setItem('wormez.themeMigrated','1');}catch(e){}if(t==='system')d.removeAttribute('data-theme');else d.setAttribute('data-theme',t);
 d.dataset.glass=get('wormez.glass','on')==='off'?'off':'on';
 setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
