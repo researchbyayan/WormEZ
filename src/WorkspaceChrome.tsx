@@ -1,7 +1,7 @@
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 
-/* Ribbon workspace (sketch layout): top bar with logo, ribbon tabs and Undo/Redo/Settings; Quick Tools on the
+/* WormEZ 1.4.0 workspace: top bar with logo, ribbon tabs and Undo/Redo/Settings; Quick Tools on the
    left; the video in the middle; the Preview bar on the right; panel tabs below; status (left) and zoom (right)
    along the bottom.
    The controls are React. They never re-implement an action: each one clicks or sets the legacy element (by id)
@@ -23,7 +23,7 @@ const IDS=['toggleHct','toggleOutline','toggleMask','fitFrame','autoZoom','pathw
   'scalePreset','scaleValue','scaleUnit','scaleMeasure','fpsIn','detectDish','confirmDish','rejectDish','undoRimPoint','markScale','selectReferenceArea','scaleValueLabel',
   'editSelectedAnchor','unavailableSelectedAnchor','deleteSelectedAnchor','selectedAnchorTitle','selectedAnchorMeta','selectedAnchorCard',
   'anchorReview','anchorReviewCount','anchorReviewText','acceptReviewAnchor','adjustReviewAnchor','unavailableReviewAnchor','previousReviewAnchor','nextReviewAnchor','finishAnchorReview','returnReviewAnchor',
-  'markUnavailableStart','rescanClip','resetBtn','undoBtn','redoBtn','loadBtn','cameraBtn',
+  'markUnavailableStart','rescanClip','modelActivity','resetBtn','undoBtn','redoBtn','loadBtn','cameraBtn',
   'runBtn','pauseBtn','recoverGaps','connectGaps','reviewNextIssue','exportXlsx','exportPdf','exportPoints','exportBodyCsv',
   'videoQueue','prevVideo','nextVideo','videoPosition','runVideoBatch','stopVideoBatch','reviewNextVideo','exportVideoBatch',
   'analysisResults','bodyAnalysisResults','frameNum','frameTotal','fileLabel','viewNote','workspaceNotice','seedHint','calibHint','kfHint'];
@@ -99,7 +99,11 @@ function TopBar({v,p}:{v:View;p:ChromeProps}){
     const groups=[...el.querySelectorAll<HTMLElement>(':scope > .rb-group')].map(g=>g.dataset.group||'').filter(g=>g&&!folded.has(g));
     if(groups.length>1)setFolded(new Set([...folded,groups[groups.length-1]]));
   });
-  useEffect(()=>{setTab(STAGE_TAB[v.stage]||'File');},[v.stage]);
+  // Follow the workflow only when a stage is reached for the first time (per video); afterwards the tab you
+  // choose stays put.
+  const seenStages=useRef(new Set<string>()),clipName=v.c.fileLabel?.text||'';
+  useEffect(()=>{seenStages.current=new Set();},[clipName]);
+  useEffect(()=>{if(seenStages.current.has(v.stage))return;seenStages.current.add(v.stage);setTab(STAGE_TAB[v.stage]||'File');},[v.stage,clipName]);
   const edit=(k:string)=>(document.querySelector(editSel(k)) as HTMLButtonElement|null)?.click();
   const EB=({k,icon,label}:{k:string;icon:string;label:string})=>{const s=v.edit[k];return <button type="button" className="rb" disabled={!s||s.disabled} onClick={()=>edit(k)} title={label}><i className={'fas '+icon} aria-hidden="true"/><span>{label}</span></button>;};
   const sel=(id:string,label:string)=>{const s=v.c[id];if(!s||s.hidden)return null;return <label className="rb-field"><span>{label}</span><select value={s.value} disabled={s.disabled} onChange={e=>setValue(id,e.target.value,['change','input'])}>{s.options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></label>;};
@@ -136,8 +140,8 @@ function TopBar({v,p}:{v:View;p:ChromeProps}){
         <Group label="Review Suggestions"><Btn v={v} id="previousReviewAnchor" icon="fa-arrow-left" label="Back" keep={review?undefined:'Shown while reviewing suggestions'}/><Btn v={v} id="nextReviewAnchor" icon="fa-arrow-right" label="Next" keep={review?undefined:'Shown while reviewing suggestions'}/><Btn v={v} id="returnReviewAnchor" icon="fa-location-arrow" label="Go to Suggestion"/><Btn v={v} id="finishAnchorReview" icon="fa-flag-checkered" label="Finish Review"/></Group>
         <Group label="Frames"><Btn v={v} id="markUnavailableStart" icon="fa-ban" label={v.c.markUnavailableStart?.text||'Mark Unavailable'}/><Btn v={v} id="rescanClip" icon="fa-sync" label="Rescan Clip" keep="Load a clip first"/></Group>
         <Group label="Body Points"><Btn v={v} id="headBtn" icon="box:H" label="Edit Head" className="hct-h"/><Btn v={v} id="centerBtn" icon="box:C" label="Edit Center" className="hct-c"/><Btn v={v} id="tailBtn" icon="box:T" label="Edit Tail" className="hct-t"/><Btn v={v} id="approveHead" icon="fa-check" label="Approve Head"/><Btn v={v} id="rejectHead" icon="fa-exchange-alt" label="Other End"/></Group></>}
-      {tab==='Analyze'&&<><Group label="Run"><Btn v={v} big id="runBtn" icon="fa-play-circle" label={v.c.runBtn?.text||'Start Analysis'} keep="Load a clip and approve its first and last anchors"/><Btn v={v} id="pauseBtn" icon="fa-pause" label={v.c.pauseBtn?.text||'Pause'}/></Group>
-        <Group label="Gaps"><Btn v={v} id="recoverGaps" icon="fa-search" label="Recover Gaps" keep="Available after analysis when gaps remain"/><Btn v={v} id="connectGaps" icon="fa-link" label="Connect Gaps" keep="Available after Recover Gaps"/></Group>
+      {tab==='Analyze'&&<><Group label="Run"><RunControls v={v}/></Group>
+        <Group label={'Gaps'+(gapCount()?` · ${gapCount()}`:'')}><GapChoice v={v}/></Group>
         <Group label="Review"><Btn v={v} id="reviewNextIssue" icon="fa-flag" label="Next Issue" keep="Available when tracked frames need review"/></Group></>}
       {tab==='Export'&&<><Group label="Movement"><Btn v={v} id="exportXlsx" icon="fa-file-excel" label="Excel"/><Btn v={v} id="exportPdf" icon="fa-file-pdf" label="PDF Report"/><Btn v={v} id="exportPoints" icon="fa-file-csv" label="Points CSV"/></Group>
         <Group label="Body">{v.c.bodyAnalysisResults&&!v.c.bodyAnalysisResults.hidden?<Btn v={v} id="exportBodyCsv" icon="fa-file-csv" label="Body CSV"/>:<button type="button" className="rb" disabled title="Available after body analysis"><i className="fas fa-file-csv" aria-hidden="true"/><span>Body CSV</span></button>}</Group>
@@ -165,6 +169,25 @@ function anchorMessage(v:View,labels:boolean){
 }
 function AnchorCheck({v}:{v:View}){const {title,text,actions}=anchorMessage(v,true);
   return <><div className={'rb-message'+(actions?' needs':'')} role="status">{title&&<strong>{title}</strong>}<p>{text||'Nothing to review.'}</p></div>{actions}</>;}
+/* Analyze › Run: round black buttons that follow the analysis state (start → stop + pause → stop + resume → re-analyze). */
+function Disc({icon,label,onClick,disabled,title}:{icon:string;label:string;onClick:()=>void;disabled?:boolean;title?:string}){
+  return <button type="button" className="rb rb-big rb-disc-btn" disabled={disabled} title={title||label} onClick={onClick}><span className="rb-disc"><i className={'fas '+icon} aria-hidden="true"/></span><span>{label}</span></button>;
+}
+function RunControls({v}:{v:View}){
+  const run=v.c.runBtn,pause=v.c.pauseBtn,running=/^stop/i.test(run?.text||''),paused=/resume/i.test(pause?.text||'');
+  if(!running)return <Disc icon="fa-play" label={/re-?analy/i.test(run?.text||'')?'Re-analyze':'Start Analysis'} disabled={run?.disabled} title={run?.disabled?'Load a clip and approve its first and last anchors':undefined} onClick={()=>click('runBtn')}/>;
+  return <><Disc icon="fa-stop" label="Stop" disabled={run?.disabled} onClick={()=>click('runBtn')}/><Disc icon={paused?'fa-play':'fa-pause'} label={paused?'Resume':'Pause'} disabled={pause?.disabled} onClick={()=>click('pauseBtn')}/></>;
+}
+/* Analyze › Gaps: pick Recover or Connect, read what it does, then Apply. Nothing runs until Apply. */
+const gapCount=()=>{try{const w=window as unknown as {__wormez?:{state:{track:unknown[]}};WormTracker?:{intervals:(t:unknown[])=>unknown[]}};return w.__wormez&&w.WormTracker?w.WormTracker.intervals(w.__wormez.state.track).length:0;}catch{return 0;}};
+function GapChoice({v}:{v:View}){
+  const [choice,setChoice]=useState<'recoverGaps'|'connectGaps'|null>(null),rec=v.c.recoverGaps,con=v.c.connectGaps,n=gapCount();
+  const opts=[{id:'recoverGaps' as const,icon:'fa-search',label:'Recover Gaps',s:rec,tip:'The motion model re-checks each gap and fills in only what it can verify.'},{id:'connectGaps' as const,icon:'fa-link',label:'Connect Gaps',s:con,tip:'Joins the remaining gaps with straight-line estimates. Estimates are excluded from verified totals.'}];
+  const sel=opts.find(o=>o.id===choice&&!o.s?.disabled);
+  return <><div className="rb-choice" role="radiogroup" aria-label="Gap handling">{opts.map(o=><button key={o.id} type="button" role="radio" aria-checked={choice===o.id} className={'rb'+(choice===o.id?' on':'')} disabled={!!o.s?.disabled} title={o.s?.disabled?(o.id==='recoverGaps'?'Available after analysis when gaps remain':'Available after Recover Gaps'):o.tip} onClick={()=>setChoice(o.id)}><i className={'fas '+o.icon} aria-hidden="true"/><span>{o.label}</span></button>)}</div>
+    <div className="rb-message rb-gap-note">{sel?<><strong>{sel.label}{n?` · ${n} gap${n===1?'':'s'}`:''}</strong><p>{sel.tip}</p></>:<p>{n?`${n} gap${n===1?'':'s'} in the track. Choose how to handle them, then Apply.`:'No gaps to handle.'}</p>}</div>
+    <Disc icon="fa-check" label="Apply" disabled={!sel} onClick={()=>{if(sel){click(sel.id);setChoice(null);}}}/></>;
+}
 function QuickTools({v}:{v:View}){
   const q=(id:string,icon:string|null,label:string)=>{const s=v.c[id];if(!s||s.hidden)return null;return <button key={id} type="button" className={'btn ghost qt'+(s.pressed&&!s.disabled?' on':'')} disabled={s.disabled} aria-pressed={s.pressed||undefined} onClick={()=>click(id)}>{icon&&<i className={'fas '+icon} aria-hidden="true"/>}<span>{label}</span></button>;};
   const {title,text,actions}=anchorMessage(v,false);
@@ -207,10 +230,10 @@ function PanelTabs({v}:{v:View}){
 }
 
 function StatusBar({v,p}:{v:View;p:ChromeProps}){
-  const notice=v.c.workspaceNotice?.text||v.c.viewNote?.text||'';
+  const notice=v.c.workspaceNotice?.text||v.c.viewNote?.text||'',model=p.busy?v.c.modelActivity?.text||'':'';
   const z=v.c.zoomLevel;
   return <footer className="status-bar rx-status">
-    <div className="sb-msg rx-status-left" role="status" aria-live="polite"><span>{p.phrase}</span>{p.busy&&<span className="working-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>}{notice&&<em>{notice}</em>}</div>
+    <div className="sb-msg rx-status-left" role="status" aria-live="polite"><span>{p.phrase||(v.loaded?'Ready.':'Load a video to begin.')}</span>{p.busy&&<span className="working-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>}{model&&<b className="sb-model"><i className="fas fa-microchip" aria-hidden="true"/>{model}</b>}{notice&&<em className="sb-notice">{notice}</em>}</div>
     <div className="rb-zoom rx-zoom"><button type="button" className="rb-icon" aria-label="Zoom out" disabled={!v.loaded||v.c.zoomOut?.disabled} onClick={()=>click('zoomOut')}><i className="fas fa-minus" aria-hidden="true"/></button>
       <input type="range" min={1} max={16} step="any" aria-label="Zoom" value={z?.value||'1'} disabled={!v.loaded||z?.disabled} onChange={e=>setValue('zoomLevel',e.target.value,['input'])}/>
       <button type="button" className="rb-icon" aria-label="Zoom in" disabled={!v.loaded||v.c.zoomIn?.disabled} onClick={()=>click('zoomIn')}><i className="fas fa-plus" aria-hidden="true"/></button><output>{v.c.zoomReadout?.text||'100%'}</output></div>

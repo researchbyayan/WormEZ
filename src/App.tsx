@@ -141,7 +141,7 @@ export default function App(){
   useEffect(()=>{if(!settings)return;const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')setSettings(false)};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)},[settings]);
   const phase=workflow.phase;
   const busy=['loading','scanning','analyzing','recording','finalizingRecording'].includes(phase);
-  const phrase=workflow.stage==='results'?'Inspect verified movement, body measurements and coverage':statusPhrase(phase,workflow.pass);
+  const phrase=workflow.stage==='results'?'Results are ready. Review the measurements, then export.':statusPhrase(phase,workflow.pass);
   const legacyStage=phase==='idle'||phase==='loading'||phase==='cameraPreview'||phase==='recording'||phase==='finalizingRecording'?0:phase==='scanning'||phase==='reviewing'||phase==='reviewingBoundary'||phase==='ready'?1:phase==='results'?3:2;
   const stageIds=['videos','setup','fit','results'] as const;
   const stage=workflow.stage?stageIds.indexOf(workflow.stage==='analyze'?'fit':workflow.stage):legacyStage;

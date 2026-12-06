@@ -177,7 +177,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   .anchor-marker:hover,.anchor-marker:focus-visible { transform:translateX(-50%) rotate(45deg) scale(1.25);opacity:1;z-index:4; }
   .anchor-marker.selected { box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent); }
   /* purple = proposed by the system (outline until approved), green = placed or corrected by the user */
-  .anchor-marker.accepted { border-color:#7d5ba6;background:#7d5ba6;opacity:1; }
+  .anchor-marker.accepted { border-color:#2e9e5b;background:#2e9e5b;opacity:1; }
   .anchor-marker.corrected { border-color:#2e9e5b;background:#2e9e5b;opacity:1; }
   .anchor-marker.unavailable { width:10px;height:10px;top:6px;border-radius:3px;border-color:var(--warn);background:var(--warn);opacity:1; }
   .pointer-dock { display:flex;align-items:center;gap:6px;padding:7px 18px;border-top:1px solid var(--rule);background:var(--panel);transition:background .16s; }
@@ -775,7 +775,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     const same=areaView.source?.length===next.length&&next.every((row,i)=>row.every((v,j)=>v===areaView.source[i][j]));
     if(!same){areaView.source=next;scanArea();}else areaFrameChanged();
   }
-  function setWorkflow(phase,message){if(['idle','loading','cameraPreview','recording','finalizingRecording'].includes(phase))S.workspaceStage='videos';else if(['scanning','reviewing','reviewingBoundary','ready'].includes(phase))S.workspaceStage='setup';else if(['analyzing','paused'].includes(phase))S.workspaceStage='fit';window.wormezDesktop?.setAnalysisActive?.(['scanning','analyzing','recording','finalizingRecording'].includes(phase));S.workflowPhase=phase;S.workflowMessage=message||S.workflowMessage;document.dispatchEvent(new CustomEvent('wormez:workflow',{detail:{phase,clipId:S.clipId,jobId:S.jobId,message:S.workflowMessage}}));queueMicrotask(()=>window.__wormez?.machine?.refresh());}
+  function setWorkflow(phase,message){if(!['scanning','analyzing'].includes(phase))setModelActivity(null);if(phase==='results'||phase==='ready')queueMicrotask(()=>clearIssues('Larva detection','Dish detection','Quick scan'));if(['idle','loading','cameraPreview','recording','finalizingRecording'].includes(phase))S.workspaceStage='videos';else if(['scanning','reviewing','reviewingBoundary','ready'].includes(phase))S.workspaceStage='setup';else if(['analyzing','paused'].includes(phase))S.workspaceStage='fit';window.wormezDesktop?.setAnalysisActive?.(['scanning','analyzing','recording','finalizingRecording'].includes(phase));S.workflowPhase=phase;S.workflowMessage=message||S.workflowMessage;document.dispatchEvent(new CustomEvent('wormez:workflow',{detail:{phase,clipId:S.clipId,jobId:S.jobId,message:S.workflowMessage}}));queueMicrotask(()=>window.__wormez?.machine?.refresh());}
   const undoStack=[],redoStack=[];
   const historyFields=['proposals','unavailable','boundaryFrames','track','keyframes','headSeeds','tailSeeds','headProposal','seeded','seedPos','lastPos','larvaLen','larvaWidth','calibPts','radius','mmPerPixel','mmPerBL','scaleConfig','deletedAnchors','currentFrame','fps','totalFrames','smoothWin','statThresh','turnThresh','maxStepBL','verificationStats','tapirStats','manualFallbackEnabled'];
   function snapshot(){return structuredClone({values:Object.fromEntries(historyFields.map(k=>[k,S[k]])),reference,running:S.running,fitMeta:fitMetadata(),workspaceStage:S.workspaceStage,analysisChoices:S.analysisChoices});}
@@ -790,7 +790,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     cancelTracking();pauseVideo();if(S.pendingAnchor||S.reviewAdjustingFrame!=null)cancelPendingAnchor(false);Object.assign(S,structuredClone(entry.state.values));reference=structuredClone(entry.state.reference);S.fitArtifact=null;S.analysisResult=null;S.analysisChoices={movement:true,bending:true,curvature:true};if(entry.state.fitMeta&&S.track.length)restoreFitMetadata(entry.state.fitMeta,false);S.workspaceStage=entry.state.workspaceStage||'setup';
     S.landmarkMode=null;S.calibrating=false;S.calibPts=[];S.scalePicking=false;S.scaleDraft=[];S.kfMode=false;S.dragStart=S.dragCurrent=null;
     for(const id of ['calibHint','kfHint'])$(id).classList.add('hide');
-    els.fpsIn.value=S.fps;els.scrubber.max=S.totalFrames-1;els.frameTotal.textContent=S.totalFrames;
+    els.fpsIn.value=S.fps;els.scrubber.max=S.totalFrames-1;els.frameTotal.textContent=S.totalFrames-1;
     for(const [id,key,factor]of [['smooth','smoothWin',1],['statThresh','statThresh',100],['turnThresh','turnThresh',1],['maxStep','maxStepBL',100]])$(id).value=S[key]*factor;
     els.smoothVal.textContent=S.smoothWin;els.statVal.textContent=S.statThresh.toFixed(2);els.turnVal.textContent=S.turnThresh;els.maxStepVal.textContent=S.maxStepBL.toFixed(2);
     syncScale();updateCalibNote();calibButtonLabel();renderKeyframes();recompute();showReview();transport();historyButtons();S.scaleSuggestion=null;if(S.loaded)seekToFrame(S.currentFrame);
@@ -809,7 +809,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     if(cmd==='undo'){restoreHistory(undoStack,redoStack);return true;}
     if(cmd==='redo'){restoreHistory(redoStack,undoStack);return true;}
     if(cmd==='copy'){const k=S.keyframes.find(p=>p.frame===S.selectedAnchorFrame);if(!k)return false;anchorClipboard={x:k.x,y:k.y,frame:k.frame};setStatus('idle',`Anchor from frame ${k.frame} copied. Go to another frame and paste it.`);return true;}
-    if(cmd==='paste'){if(!anchorClipboard||!S.loaded)return false;if(S.running&&!activeJob?.paused){setStatus('idle','Pause analysis before pasting an anchor.');return true;}const f=S.currentFrame;correctAnchor(f,anchorClipboard.x,anchorClipboard.y,'paste');S.selectedAnchorFrame=f;renderKeyframes();renderSelectedAnchorCard();redrawOverlay();setStatus('idle',`Anchor pasted on frame ${f}.`);return true;}
+    if(cmd==='paste'){if(!anchorClipboard||!S.loaded)return false;if(S.running&&!activeJob?.paused){setStatus('idle','Pause analysis before pasting an anchor.');return true;}const f=S.currentFrame;correctAnchor(f,anchorClipboard.x,anchorClipboard.y,'paste');S.selectedAnchorFrame=f;renderKeyframes();renderSelectedAnchorCard();redrawOverlay();if(!S.track.length)setStatus('idle',`Anchor pasted on frame ${f}.`);return true;}
     return false;
   };
   document.addEventListener('keydown',e=>{if(window.wormezDesktop?.platform==='darwin'||!(e.ctrlKey||e.metaKey)||e.altKey||editingText())return;const key=e.key.toLowerCase(),cmd=key==='z'?(e.shiftKey?'redo':'undo'):key==='y'?'redo':key==='c'?'copy':key==='v'?'paste':null;if(cmd&&window.__wormezEdit(cmd))e.preventDefault();});
@@ -905,7 +905,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   }
   $('cameraBtn').onclick=async()=>{if(await confirmLeaveAnalysis())openCamera();};$('cameraQuality').onchange=()=>{if(!S.mediaRecorder)openCamera();};$('cameraDevice').onchange=()=>{if(!S.mediaRecorder)openCamera();};
   $('closeCamera').onclick=()=>{doReset();S.loaded=false;S.isCamera=false;els.emptyState.classList.remove('hide');fctx.clearRect(0,0,frameC.width,frameC.height);octx.clearRect(0,0,overC.width,overC.height);transport();setWorkflow('idle','Load a recording or connect a camera to begin.');};
-  async function sampleCamera(){const stream=S.cameraStream;if(!stream||video.readyState<2)return;try{const {cv}=await runtime();if(S.cameraStream!==stream)return;if(frameC.width!==video.videoWidth||frameC.height!==video.videoHeight)sizeCanvases();fctx.drawImage(video,0,0,frameC.width,frameC.height);const image=cv.matFromImageData(fctx.getImageData(0,0,frameC.width,frameC.height));try{const list=T.candidates(cv,image,reference,null),previous=S.provisional.at(-1),twoBack=S.provisional.at(-2),candidate=T.choose(list,previous,previous&&S.larvaLen?Math.max(4,S.larvaLen*.5):Infinity);if(!candidate)return;const anatomy=A.geometry(candidate.outline);if(!anatomy)return;if(!reference){reference=candidate;S.larvaLen=anatomy.length;S.larvaWidth=candidate.width;}const physical=T.proximity(candidate,previous,twoBack,S.larvaLen,.5);const frame=S.provisional.length,p={frame,x:anatomy.center.x,y:anatomy.center.y,status:physical.ok?'provisional':'uncertain',origin:'camera',reason:physical.reason,anatomy};S.provisional.push(p);S.currentFrame=frame;S.totalFrames=frame+1;S.duration=S.totalFrames/S.fps;els.frameNum.textContent=frame;els.frameTotal.textContent=S.totalFrames;redrawOverlay(physical.ok?p:null);}finally{image.delete();}}catch(e){reportError(e,'Live tracking');}}
+  async function sampleCamera(){const stream=S.cameraStream;if(!stream||video.readyState<2)return;try{const {cv}=await runtime();if(S.cameraStream!==stream)return;if(frameC.width!==video.videoWidth||frameC.height!==video.videoHeight)sizeCanvases();fctx.drawImage(video,0,0,frameC.width,frameC.height);const image=cv.matFromImageData(fctx.getImageData(0,0,frameC.width,frameC.height));try{const list=T.candidates(cv,image,reference,null),previous=S.provisional.at(-1),twoBack=S.provisional.at(-2),candidate=T.choose(list,previous,previous&&S.larvaLen?Math.max(4,S.larvaLen*.5):Infinity);if(!candidate)return;const anatomy=A.geometry(candidate.outline);if(!anatomy)return;if(!reference){reference=candidate;S.larvaLen=anatomy.length;S.larvaWidth=candidate.width;}const physical=T.proximity(candidate,previous,twoBack,S.larvaLen,.5);const frame=S.provisional.length,p={frame,x:anatomy.center.x,y:anatomy.center.y,status:physical.ok?'provisional':'uncertain',origin:'camera',reason:physical.reason,anatomy};S.provisional.push(p);S.currentFrame=frame;S.totalFrames=frame+1;S.duration=S.totalFrames/S.fps;els.frameNum.textContent=frame;els.frameTotal.textContent=S.totalFrames-1;redrawOverlay(physical.ok?p:null);}finally{image.delete();}}catch(e){reportError(e,'Live tracking');}}
   $('recordCamera').onclick=async()=>{if(S.mediaRecorder&&S.mediaRecorder.state!=='inactive'){S.mediaRecorder.stop();return;}let captureId=null;try{const mimeType=supportedRecordingType();if(!mimeType)throw new Error('This system has no supported local camera encoder.');S.recordingChunks=[];let captureWrite=Promise.resolve(),captureError=null;const native=window.wormezDesktop?.beginCapture?await window.wormezDesktop.beginCapture(mimeType):null;S.recordingId=native?.id||null;captureId=S.recordingId;const session={id:captureId,write:captureWrite,cancelled:false};S.cameraSession=session;const recorder=new MediaRecorder(S.cameraStream,{mimeType,videoBitsPerSecond:6_000_000});S.mediaRecorder=recorder;recorder.ondataavailable=e=>{if(session.cancelled||!e.data.size)return;if(captureId){const chunk=e.data;captureWrite=captureWrite.then(async()=>{if(captureError||session.cancelled)return;const data=await chunk.arrayBuffer();if(session.cancelled)return;await window.wormezDesktop.appendCapture(captureId,data);}).catch(error=>{captureError=error;if(session.cancelled)return;reportError(error,'Camera write');if(recorder.state!=='inactive')recorder.stop();});session.write=captureWrite;}else S.recordingChunks.push(e.data);};recorder.onerror=e=>reportError(e.error||e,'Camera recording');recorder.onstop=async()=>{if(session.cancelled)return;try{setWorkflow('finalizingRecording','Saving the recording before boundary review.');$('cameraStatus').textContent='Finalizing local recording…';await captureWrite;if(session.cancelled)return;if(captureError)throw captureError;let result;if(captureId){result=await window.wormezDesktop.finishCapture(captureId);if(session.cancelled)return;}else{const blob=new Blob(S.recordingChunks,{type:mimeType});const file=new File([blob],`wormez-${Date.now()}.webm`,{type:mimeType});await stopCameraStream();if(session.cancelled)return;$('cameraPanel').hidden=true;S.mediaRecorder=null;S.recordingId=null;S.cameraSession=null;loadFile(file,true);return;}await stopCameraStream();if(session.cancelled)return;$('cameraPanel').hidden=true;S.mediaRecorder=null;S.recordingId=null;S.cameraSession=null;loadNativeVideo(result,true);}catch(e){if(captureId)await window.wormezDesktop.cancelCapture(captureId).catch(()=>{});if(session.cancelled)return;await stopCameraStream();S.mediaRecorder=null;S.recordingId=null;S.cameraSession=null;$('cameraPanel').classList.remove('recording');$('recordCamera').textContent='Start recording';reportError(e,'Finalize recording');setWorkflow('error','The recording could not be finalized.');}};recorder.start(1000);S.recordingStartedAt=Date.now();S.provisional=[];S.recordingTimer=setInterval(()=>{const sec=Math.floor((Date.now()-S.recordingStartedAt)/1000);$('cameraStatus').innerHTML=`<span class="recording-dot"></span>Recording ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} · live path is provisional`;sampleCamera();},200);$('cameraPanel').classList.add('recording');$('recordCamera').textContent='Stop recording';setWorkflow('recording','Recording locally. Live tracking is provisional.');}catch(e){if(captureId)await window.wormezDesktop.cancelCapture(captureId).catch(()=>{});S.mediaRecorder=null;S.recordingId=null;S.cameraSession=null;reportError(e,'Camera recording');setWorkflow('error','Recording could not start.');}};
 
   video.addEventListener('loadedmetadata', async () => {
@@ -923,7 +923,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     S.totalFrames = Math.max(1, Math.floor(S.duration * S.fps));
     els.emptyState.classList.add('hide'); els.seedHint.classList.remove('hide');
     els.scrubber.disabled = false; els.scrubber.max = S.totalFrames-1;
-    els.resetBtn.disabled = false; els.frameTotal.textContent = S.totalFrames;
+    els.resetBtn.disabled = false; els.frameTotal.textContent = S.totalFrames-1;
     sizeCanvases(); transport();if(pendingWorkspaceSession){const session=pendingWorkspaceSession;pendingWorkspaceSession=null;restoreWorkspaceSession(session);}else prepareClip();
   });
 
@@ -957,7 +957,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       if(pts.length){const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);center={x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2};span=Math.max(Math.max(...xs)-Math.min(...xs)+S.larvaLen*3,(Math.max(...ys)-Math.min(...ys)+S.larvaLen*3)*W/H);}
     }else if(S.viewMode==='follow'&&center)span=Math.max(40,(p?.anatomy?.length||live?.length||S.larvaLen||20)*4*W/H);
     if(S.viewMode==='full'&&!(pend&&!holdView))center=holdView?S.pendingView:{x:W/2,y:H/2};
-    $('viewNote').textContent=S.viewMode==='follow'&&nearest?'Not tracked here · centered on nearest tracked frame':S.viewMode==='follow'&&!center?'Tracking unavailable · full frame shown':'';
+    $('viewNote').textContent=S.viewMode==='follow'&&nearest?'Auto-Zoom: this frame is not tracked, so the view follows the nearest tracked frame.':S.viewMode==='follow'&&!center?'Auto-Zoom starts after analysis; showing the full frame.':'';
     // Never pan toward an unverified prediction during a gap.
     const reliable=!!center;if(!center)center={x:W/2,y:H/2};
     const fitted=Math.min(16,Math.max(1,W/span));
@@ -1054,13 +1054,18 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     try{
       const st=await desktop.larvaStatus();if(!st.available)throw new Error(st.reason||'Larva model not installed');
       await seekAsync(frame);drawFrame();const image=frameC.toDataURL('image/jpeg',.92).split(',')[1];
-      const res=await desktop.larvaDetect({image,context:larvaContext(frame)});
+      // Same call as the scan: try with nearby-anchor context first, then without it, then fall back to the
+      // model's top candidate as a pending anchor for the user to check (never a dead end).
+      setModelActivity('Larva finder model');
+      let res=await desktop.larvaDetect({image,context:larvaContext(frame)});
+      if(!res.best)res=await desktop.larvaDetect({image,context:{known:[],larva_len:null,fps:S.fps||30}});
       if(id!==larvaRequest||clip!==S.clipId||frame!==S.currentFrame||S.running)return;
-      if(!res.best)throw new Error(res.candidates?.length?`The model's best guess (${res.candidates[0].reason}) doesn't fit this frame's nearby anchors. Place the anchor manually.`:'No larva found with enough confidence in this frame. Place the anchor manually.');
-      beginPendingAnchor(frame,res.best.x,res.best.y,'model');
-      if(els.pointerHint)els.pointerHint.textContent=`Larva found with ${Math.round(res.best.confidence*100)}% confidence.${res.ambiguous?' Another possible location was also detected; check the position.':''} Save or cancel.`;
+      const best=res.best||res.candidates?.[0];
+      if(!best)throw new Error('No larva was found in this frame. Place the anchor manually.');
+      clearIssues('Larva detection');beginPendingAnchor(frame,best.x,best.y,'model');
+      if(els.pointerHint)els.pointerHint.textContent=res.best?`Larva found with ${Math.round(best.confidence*100)}% confidence.${res.ambiguous?' Another possible location was also detected; check the position.':''} Save or cancel.`:`Possible larva found with low confidence (${Math.round((best.confidence||0)*100)}%). Check the position, then save or cancel.`;
     }catch(error){if(id===larvaRequest)reportError(error,'Larva detection');}
-    finally{if(id===larvaRequest){btn.innerHTML=label;btn.disabled=!S.loaded||S.running;}}
+    finally{setModelActivity(null);if(id===larvaRequest){btn.innerHTML=label;btn.disabled=!S.loaded||S.running;}}
   };
   $('pointerPlaceAnchor').onclick=()=>{
     if(!S.loaded||S.pendingAnchor)return;
@@ -1257,7 +1262,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   $('detectDish').onclick=async()=>{
     if(!S.loaded||S.running)return;
     if(S.pendingAnchor)cancelPendingAnchor();setPointerMode('navigate');S.scalePicking=false;S.scaleDraft=[];pauseVideo();const clip=S.clipId,frame=S.currentFrame,job=S.jobId,requestId=++dishRequest;
-    S.scaleSuggestion=null;$('detectDish').disabled=true;$('scaleNote').textContent='Checking local dish detector…';
+    S.scaleSuggestion=null;$('detectDish').disabled=true;$('scaleNote').textContent='Checking local dish detector…';setModelActivity('Dish model');
     try{
       const desktop=window.wormezDesktop;
       const request=async(path,body)=>{if(location.protocol==='file:')throw new Error('Open the local launcher to use dish detection.');const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined);const out=await r.json();if(!r.ok)throw new Error(out.error||'Dish detection failed');return out;};
@@ -1270,7 +1275,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       if(fits.length!==1)throw new Error(fits.length?'More than one dish is plausible. Mark points around the dish rim manually.':result.reason||'No reliable complete dish rim found. Mark points around the dish rim manually.');
       S.scaleSuggestion={frame,ellipse:fits[0]};syncScale();redrawOverlay();$('scaleNote').textContent='Check the green rim, then confirm it. Calibration also requires a known diameter or area.';
     }catch(error){if(clip===S.clipId&&job===S.jobId&&requestId===dishRequest){syncScale();reportError(error,'Dish detection');}}
-    finally{if(clip===S.clipId&&requestId===dishRequest)$('detectDish').disabled=!S.loaded||S.running;}
+    finally{setModelActivity(null);if($('scaleNote').textContent==='Checking local dish detector…')syncScale();if(clip===S.clipId&&requestId===dishRequest)$('detectDish').disabled=!S.loaded||S.running;}
   };
   $('confirmDish').onclick=()=>{
     const proposal=S.scaleSuggestion;if(!proposal||proposal.frame!==S.currentFrame||S.running)return;
@@ -1328,7 +1333,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     remember('frame rate');const old=S.fps;S.fps=v;
     S.headSeeds=[];S.tailSeeds=[];S.landmarkMode=null;
     if(S.loaded){
-      S.totalFrames=Math.max(1,Math.floor(S.duration*v));els.scrubber.max=S.totalFrames-1;els.frameTotal.textContent=S.totalFrames;
+      S.totalFrames=Math.max(1,Math.floor(S.duration*v));els.scrubber.max=S.totalFrames-1;els.frameTotal.textContent=S.totalFrames-1;
       const remap=f=>Math.min(S.totalFrames-1,Math.round(f/old*v));
       S.keyframes=[...new Map(S.keyframes.filter(p=>p.origin==='manual').map(p=>{const k={...p,frame:remap(p.frame)};return[k.frame,k];})).values()];
       if(S.seedPos)S.seedPos.frame=remap(S.seedPos.frame||0);
@@ -1460,7 +1465,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   // Colour key: purple = anchors proposed by the system, green = anchors placed or corrected by the user,
   // dark orange = motion-model (TAPIR) estimates, grey dashed = straight-line fallback between user anchors.
   const ANCHOR_SYSTEM='#7d5ba6',ANCHOR_USER='#2e9e5b',MODEL_ESTIMATE='rgba(194,65,12,.92)',STRAIGHT_ESTIMATE='rgba(100,116,139,.9)';
-  const anchorColor=k=>k?.origin==='proposal'||k?.reviewSource==='approved'?ANCHOR_SYSTEM:ANCHOR_USER;
+  const anchorColor=k=>k?.origin==='proposal'?ANCHOR_SYSTEM:ANCHOR_USER;
   function manualTraceSegments(){
     if(!S.manualFallbackEnabled||S.workflowPhase!=='results'||S.track.length<2)return [];
     const points=S.track.slice().sort((a,b)=>a.frame-b.frame),segments=[];
@@ -1692,45 +1697,45 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     const inMM = v => S.mmPerPixel ? v*S.mmPerPixel/WormScale.units[S.scaleConfig.unit] : null;
 
     const dist = (id, sid, uid, px) => {
-      if(!Number.isFinite(px)){els[id].textContent='·';els[sid].textContent='insufficient verified coverage';return;}
-      const q=inMM(px);els[id].textContent=q!==null?f2(q):f1(px);els[uid].textContent=q!==null?physicalUnit():'px';els[sid].textContent=q!==null?`${f1(px)} px`:'Calibrate a reference for physical units';
+      if(!Number.isFinite(px)){els[id].textContent='—';if(els[uid])els[uid].textContent='';els[sid].textContent='Not enough verified coverage';return;}
+      const q=inMM(px);els[id].textContent=q!==null?f2(q):f1(px);els[uid].textContent=q!==null?physicalUnit():'px';els[sid].textContent=q!==null?`${f1(px)} px`:'Calibrate a reference to see physical units';
     };
     dist('mTotal','sTotal','uTotal', m.totalDist);
-    if(m.manualDist){els.sTotal.textContent+=` · ${f1(m.manualDist)} px manual straight-line`;els.metricsNotice.textContent=`${S.manualSegments.length} estimated segment${S.manualSegments.length===1?'':'s'} shown as estimates, excluded from verified distance and speed.`;}
+    if(m.manualDist){els.sTotal.textContent+=` · plus ${f1(m.manualDist)} px estimated`;els.metricsNotice.textContent=`${S.manualSegments.length} estimated segment${S.manualSegments.length===1?'':'s'} shown as estimates, excluded from verified distance and speed.`;}
     dist('mNet','sNet','uNet', m.netDisp);
     dist('mMax','sMax','uMax', m.maxDisp);
 
-    els.mEff.textContent = m.coverage<1?'·':f2(m.efficiency);
-    els.sEff.textContent = m.coverage<1?'unavailable across gaps':m.efficiency > 0.8 ? 'nearly straight path' : m.efficiency > 0.4 ? 'moderately winding' : 'highly tortuous';
+    els.mEff.textContent = m.coverage<1?'—':f2(m.efficiency);
+    els.sEff.textContent = m.coverage<1?'Not available when the track has gaps':m.efficiency > 0.8 ? 'Nearly straight path' : m.efficiency > 0.4 ? 'Moderately winding' : 'Highly winding';
 
     const speed = (id, sid, uid, pxs) => {
-      if(!Number.isFinite(pxs)){els[id].textContent='·';els[sid].textContent='insufficient verified coverage';return;}
+      if(!Number.isFinite(pxs)){els[id].textContent='—';if(els[uid])els[uid].textContent='';els[sid].textContent='Not enough verified coverage';return;}
       const q=inMM(pxs);els[id].textContent=q!==null?f2(q):f1(pxs);els[uid].textContent=q!==null?physicalUnit()+'/s':'px/s';els[sid].textContent=q!==null?`${f1(pxs)} px/s`:'';
     };
     speed('mAvg','sAvg','uAvg', m.avgSpeed);
-    if(m.coverage<1)els.sAvg.textContent+=m.manualT?' · verified + manual intervals':' · accepted intervals only';
+    if(m.coverage<1)els.sAvg.textContent+=m.manualT?' · verified and manual intervals':' · verified intervals only';
     speed('mVel','sVel','uVel', m.netVel);
-    els.sVel.textContent = (els.sVel.textContent ? els.sVel.textContent + ' · ' : '') + `heading ${Math.round(m.heading)}°`;
+    els.sVel.textContent = (els.sVel.textContent ? els.sVel.textContent + ' · ' : '') + `Heading ${Math.round(m.heading)}°`;
 
     if (m.hasScale) {
       const tot = m.movingT + m.statT || 1;
-      els.mMove.textContent = f1(m.movingT); els.sMove.textContent = `${Math.round(m.movingT/tot*100)}% of ${f1(m.validT)} accepted s`;
-      els.mStat.textContent = f1(m.statT);   els.sStat.textContent = `${Math.round(m.statT/tot*100)}% of ${f1(m.validT)} accepted s`;
+      els.mMove.textContent = f1(m.movingT); els.sMove.textContent = `${Math.round(m.movingT/tot*100)}% of ${f1(m.validT)} s verified`;
+      els.mStat.textContent = f1(m.statT);   els.sStat.textContent = `${Math.round(m.statT/tot*100)}% of ${f1(m.validT)} s verified`;
     } else {
-      els.mMove.textContent = '·'; els.sMove.textContent = 'needs larva length';
-      els.mStat.textContent = '·'; els.sStat.textContent = 'needs larva length';
+      els.mMove.textContent = '—'; els.sMove.textContent = 'Needs the larva length';
+      els.mStat.textContent = '—'; els.sStat.textContent = 'Needs the larva length';
     }
 
     if (m.nTurnPts) {
       els.mTurns.textContent = m.turns;
-      els.sTurns.textContent = `body-path turns over ${S.turnThresh}° · excludes head bending`;
+      els.sTurns.textContent = `Body-path turns over ${S.turnThresh}° · excludes head bending`;
       els.mMeanTurn.textContent = f1(m.meanTurn);
       const bias = m.netTurn / m.nTurnPts;
-      els.mBias.textContent = Math.abs(bias) < 0.5 ? 'balanced' : (bias > 0 ? 'rightward' : 'leftward');
-      els.sBias.textContent = `${f1(Math.abs(bias))}° mean signed turn`;
+      els.mBias.textContent = Math.abs(bias) < 0.5 ? 'Balanced' : (bias > 0 ? 'Rightward' : 'Leftward');
+      els.sBias.textContent = `Mean signed turn ${f1(Math.abs(bias))}°`;
     } else {
-      els.mTurns.textContent = '·'; els.sTurns.textContent = S.larvaLen ? 'path too short' : 'needs larva length';
-      els.mMeanTurn.textContent = '·'; els.mBias.textContent = '·'; els.sBias.textContent = '';
+      els.mTurns.textContent = '—'; els.sTurns.textContent = S.larvaLen ? 'Path too short' : 'Needs the larva length';
+      els.mMeanTurn.textContent = '—'; els.mBias.textContent = '—'; els.sBias.textContent = '';
     }
 
     if (!S.larvaLen) {
@@ -2016,6 +2021,10 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     const issueRect=$('errorPanel').getBoundingClientRect();if(!document.querySelector('dialog[open]')&&(issueRect.top<64||issueRect.bottom>innerHeight-12))els.canvasWrap.scrollIntoView({behavior:'instant',block:'center'});
   }
   $('dismissErrors').onclick=e=>{e.preventDefault();e.stopPropagation();S.errors=[];$('errorPanel').hidden=true;};
+  // Clear issues that a later success has made stale (all, or only those from the named stages).
+  function clearIssues(...stages){const names=stages.map(x=>ISSUE_STAGES[x]||x);const keep=stages.length?S.errors.filter(e=>!names.includes(e.stage)):[];if(keep.length===S.errors.length)return;S.errors=keep;if(!keep.length){$('errorPanel').hidden=true;return;}$('errorSummaryText').textContent=keep.length===1?'Action required':`${keep.length} items require attention`;$('errorList').replaceChildren(...keep.slice().reverse().map(e=>{const p=document.createElement('p'),b=document.createElement('strong');b.textContent=e.stage.replace(/(^|\s)\S/g,c=>c.toUpperCase())+(e.frame!=null?` · Frame ${e.frame}`:'');p.append(b,document.createElement('br'),e.message+(e.count>1?` (occurred ${e.count} times)`:''));return p;}));}
+  // Which model is working right now, for the status line ("… · Larva finder model").
+  function setModelActivity(name){S.modelActivity=name||null;let el=$('modelActivity');if(!el){el=document.createElement('span');el.id='modelActivity';el.hidden=true;document.body.append(el);}el.textContent=name||'';}
   window.addEventListener('error',e=>reportError(e.error||e.message,'Application'));
   window.addEventListener('unhandledrejection',e=>reportError(e.reason,'Application'));
   video.addEventListener('error',()=>{if(video.error&&(pendingLoad||S.loaded)){pendingLoad=null;pendingWorkspaceSession=null;cancelTracking();$('analysisProgress').hidden=true;reportError('Cannot decode this clip (code '+video.error.code+'). Use Load Video in the desktop app to convert unsupported formats locally.','Loading');setWorkflow('error','This video could not be decoded.');transport();}});
@@ -2238,7 +2247,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   pauseBtn.addEventListener('click',()=>{if(window.__wormez?.machine){window.__wormez.machine.send({type:activeJob?.paused?'analysis.resume':'analysis.pause'});return;}setAnalysisPaused(!activeJob?.paused);});
   let alertAudio=null;
   function unlockAlert(){try{alertAudio??=new (window.AudioContext||window.webkitAudioContext)();alertAudio.resume().catch(()=>{});}catch{}}
-  function inputAlert(){if(!S.startedByUser||!$('soundAlerts').checked||!alertAudio)return;try{const now=alertAudio.currentTime;for(const offset of [0,.22]){const tone=alertAudio.createOscillator(),gain=alertAudio.createGain();tone.frequency.value=660;tone.connect(gain);gain.connect(alertAudio.destination);gain.gain.setValueAtTime(0,now+offset);gain.gain.linearRampToValueAtTime(.12,now+offset+.02);gain.gain.exponentialRampToValueAtTime(.001,now+offset+.18);tone.start(now+offset);tone.stop(now+offset+.2);}}catch{}}
+  function inputAlert(force){if((!force&&!S.startedByUser)||!$('soundAlerts').checked||!alertAudio)return;try{const now=alertAudio.currentTime;for(const offset of [0,.22]){const tone=alertAudio.createOscillator(),gain=alertAudio.createGain();tone.frequency.value=660;tone.connect(gain);gain.connect(alertAudio.destination);gain.gain.setValueAtTime(0,now+offset);gain.gain.linearRampToValueAtTime(.12,now+offset+.02);gain.gain.exponentialRampToValueAtTime(.001,now+offset+.18);tone.start(now+offset);tone.stop(now+offset+.2);}}catch{}}
   function unavailable(frame){return S.unavailable.some(r=>frame>=r.start&&frame<=r.end);}
   function visibleBounds(){let start=0,end=S.totalFrames-1;while(start<=end&&unavailable(start))start++;while(end>=start&&unavailable(end))end--;return{start,end};}
   function boundaryReady(){if(!S.loaded||!S.totalFrames)return false;const {start,end}=visibleBounds();return start<=end&&[start,end].every(f=>S.keyframes.some(k=>k.frame===f&&k.origin==='manual'));}
@@ -2477,7 +2486,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     return true;
   }
   async function prepareClip(){
-    cancelTracking();pauseVideo();S.jobId++;setWorkflow('scanning','Scanning nine representative frames for stable larva candidates.');const job=new T.Job();job.id=S.jobId;job.clipId=S.clipId;activeJob=job;S.running=true;S.preparing=true;S.viewProcessing=false;S.proposals=[];
+    cancelTracking();pauseVideo();S.jobId++;setWorkflow('scanning','Scanning nine representative frames for stable larva candidates.');const job=new T.Job();job.id=S.jobId;job.clipId=S.clipId;job.modelLabel=window.wormezDesktop?.larvaDetect?'Larva finder model':'Image analysis';activeJob=job;S.running=true;S.preparing=true;S.viewProcessing=false;S.proposals=[];
     $('setupPanel').hidden=false;progress(job,'Quick scan',0);transport();
     try{
       const {cv}=await runtime();await job.checkpoint();progress(job,'Preparing local decoder',0);try{const index=await WormMP4.indexFile(S.sourceFile,frameC.width,frameC.height);await job.checkpoint();S.mediaIndex=index;}catch(e){if(job.cancelled)throw e;console.warn('Fast decoder unavailable:',e);}await readFrame(job,0);/* show the clip behind the scan curtain */progress(job,'Finding the dish',0);await detectScanDish(job,cv);await setupAutomatic(job,cv);
@@ -2539,7 +2548,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       $('setupNote').textContent=`${S.proposals.length} suggested anchors. Only the anchors you accept are used to guide tracking.`+(S.boundaryFrames.end===null?' The end was not identified: scrub to the last visible frame and save an anchor, or mark the trailing range unavailable.':'');
       setStatus('idle','Ready. Choose Start Analysis to continue.');
     }catch(e){if(activeJob===job&&!job.cancelled){reportError(e,'Quick scan');setWorkflow('error','Quick scan needs a manual anchor on a clear frame.');$('setupNote').textContent='Automatic setup could not finish. Go to a frame where the larva is clear, place an anchor, then choose Start Analysis.';}}
-    finally{if(activeJob===job&&job.clipId===S.clipId){activeJob=null;S.running=false;S.preparing=false;els.pointsCount.textContent=S.track.length;els.trackerState.textContent=S.proposals.length?'Awaiting anchor review':'Needs an anchor';$('analysisProgress').hidden=$('analysisCurtain').hidden=true;renderProposals();transport();if(S.proposals.length){setWorkflow('reviewingBoundary','Review the first and last visible anchors, then the clear interior suggestions.');showProposalReview(0);}else{setWorkflow('reviewingBoundary','No reliable proposals were found. Add anchors on the first and last visible frames.');setStatus('idle','Place an anchor where the larva first appears and where it last appears.');seekToFrame(0);}if(!S.multi){const clip=S.clipId;restoreResult(clip).then(()=>{if(clip===S.clipId&&!S.proposals.length)guideMissingBoundary();});}else{saveWormSession();renderMultiWorms();}}}
+    finally{if(activeJob===job&&job.clipId===S.clipId){activeJob=null;S.running=false;S.preparing=false;els.pointsCount.textContent=S.track.length;els.trackerState.textContent=S.proposals.length?'Awaiting anchor review':'Needs an anchor';$('analysisProgress').hidden=$('analysisCurtain').hidden=true;renderProposals();transport();if(S.proposals.length){setWorkflow('reviewingBoundary','Review the first and last visible anchors, then the clear interior suggestions.');showProposalReview(0);unlockAlert();inputAlert(true);}else{setWorkflow('reviewingBoundary','No reliable proposals were found. Add anchors on the first and last visible frames.');setStatus('idle','Place an anchor where the larva first appears and where it last appears.');seekToFrame(0);}if(!S.multi){const clip=S.clipId;restoreResult(clip).then(()=>{if(clip===S.clipId&&!S.proposals.length)guideMissingBoundary();});}else{saveWormSession();renderMultiWorms();}}}
   }
   // ================= saved results (IndexedDB, local only) =================
   // Keep previous algorithm results intact, but never present them as results
@@ -2612,6 +2621,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     return fctx.getImageData(0,0,frameC.width,frameC.height);
   }
   function progress(job,pass,f) {
+    if(!S.modelActivity||!/Larva finder|Dish/.test(S.modelActivity)||job.kind==='tapir')setModelActivity(job.kind==='tapir'?'Motion model':job.modelLabel||'Image analysis');
     if(activeJob!==job||job.cancelled)return;const changed=job.pass!==pass;job.pass=pass;if(!changed&&performance.now()-(job.progressAt||0)<80)return;job.progressAt=performance.now();setStatus('recording',job.chunkCount?`${pass} · ${Math.round(Math.min(1,job.processed/Math.max(1,job.expectedUnits))*100)}%`:`${pass} · frame ${f+1}/${S.totalFrames}`);$('analysisProgress').hidden=!S.viewProcessing;$('analysisStage').textContent=(job.paused?'Paused · ':'')+pass;const done=job.stageStart==null?null:Math.abs(f-job.stageStart)+1,total=job.stageStart==null?null:Math.abs(job.stageEnd-job.stageStart)+1;if(job.kind==='tapir'&&!job.parallel)$('analysisBar').removeAttribute('value');else if(job.parallel&&job.expectedUnits)$('analysisBar').value=Math.min(100,job.processed/job.expectedUnits*100);else if(total)$('analysisBar').value=done/total*100;else if(job.expectedUnits&&job.processed)$('analysisBar').value=Math.min(100,job.processed/job.expectedUnits*100);else $('analysisBar').removeAttribute('value');$('analysisDetail').textContent=job.kind==='tapir'?(job.parallel?`Verifying recovered positions · ${job.processed}/${job.expectedUnits} checks`:'Inspecting an uncertain interval with the local model.'):job.retryCount?`${job.completedRetries||0}/${job.retryCount} gaps checked · ${job.activePasses||0} active passes`:job.chunkCount?`${job.completedChunks||0}/${job.chunkCount} sections checked · ${job.activePasses||0} active passes · ${job.processed}/${job.expectedUnits} checks`:job.parallel?`Forward: ${job.passCounts?.forward||0} · Backward: ${job.passCounts?.backward||0} / ${S.totalFrames} frames`:total?`${done} / ${total} frames · ${Math.round(done/total*100)}%`:'Checking video evidence…';
     els.trackerState.textContent=pass;updateProgressDisplay(job);
   }
@@ -2681,14 +2691,14 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     return attempt<4&&end>S.fps*5?discoverEndpoint(job,cv,end-Math.round(S.fps*5),ref,attempt+1,forwardCheck):null;
   }
   async function larvaModelHint(job,f){
-    const d=window.wormezDesktop;if(!d?.larvaDetect)return null;
+    const d=window.wormezDesktop;if(!d?.larvaDetect)return null;setModelActivity('Larva finder model');
     try{const st=await d.larvaStatus();if(!st?.available)return null;await readFrame(job,f,null,false);const image=frameC.toDataURL('image/jpeg',.92).split(',')[1];
       const r=await d.larvaDetect({image,context:{known:[],larva_len:null,fps:S.fps||30}});return r?.best&&r.best.confidence>=.6?r.best:null;}catch{return null;}
   }
   // Dish model: found once per clip; candidates on or outside the rim (glass reflections) are ignored by the scan.
   let scanDish=null;
   async function detectScanDish(job,cv){
-    scanDish=null;const d=window.wormezDesktop;if(!d?.petriDetect)return null;
+    scanDish=null;const d=window.wormezDesktop;if(!d?.petriDetect)return null;setModelActivity('Dish model');
     try{const st=await d.petriStatus();if(!st?.available)return null;const pixels=await readFrame(job,0,null,false),image=frameC.toDataURL('image/jpeg',.9).split(',')[1];
       const result=await d.petriDetect({image});const fits=(result.boxes||[]).map(box=>box.ellipse||WormPetri.fit(cv,pixels,box)).filter(e=>WormPetri.valid(e,pixels.width,pixels.height));
       if(fits.length===1){scanDish=fits[0];if(S.scaleConfig.preset==='petri'&&!S.scaleConfig.ellipse&&!S.scaleSuggestion)S.scaleSuggestion={frame:0,ellipse:fits[0]};}}catch{}
@@ -2956,6 +2966,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     }finally{if(job.abortController===controller)job.abortController=null;}
   }
   async function recoverWithTapir(job,cv,points,manual){
+    setModelActivity('Motion model');
     const stats=S.tapirStats={attempted:0,recovered:0,suggested:0,skipped:0,available:false};
     const desktop=window.wormezDesktop?.tapirStatus;
     if(!desktop&&(location.hostname!=='127.0.0.1'||location.port!=='8765'))return points;
@@ -3067,7 +3078,8 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       if(wasProposalReview)queueMicrotask(()=>nextProposalReview());else renderSelectedAnchorCard();
     }
     saveWormSession();renderMultiWorms();
-    if(S.track.length||S.running) runVerification(range); else {updateRunReady();if(S.workflowPhase==='reviewingBoundary'&&S.proposalReviewIndex>=S.proposals.length){const clip=S.clipId;queueMicrotask(()=>{if(clip===S.clipId){renderProposals();guideMissingBoundary();}});}}
+    if(reviewSource==='paste'&&S.track.length&&!S.running){updateRunReady();setStatus('idle',`Anchor pasted on frame ${frame}. Choose Re-analyze to update the track.`);}
+    else if(S.track.length||S.running) runVerification(range); else {updateRunReady();if(S.workflowPhase==='reviewingBoundary'&&S.proposalReviewIndex>=S.proposals.length){const clip=S.clipId;queueMicrotask(()=>{if(clip===S.clipId){renderProposals();guideMissingBoundary();}});}}
   }
   function makeAnalysisReader(){
     const compatibility=()=>new WormFrameReader(video.src,S.fps,S.duration,frameC.width,frameC.height);
@@ -3481,8 +3493,8 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   function restoreFitMetadata(meta,retainRevision=true){captureFit(meta?.complete!==false,retainRevision?meta?.revision:null);if(meta?.settingsKey)S.fitArtifact.settingsKey=meta.settingsKey;}
   function relabelFit(){const analyzed=!!S.analysisResult;orientTrack();captureFit(S.fitArtifact?.complete!==false);recompute();showReview();saveResult();if(analyzed)window.__wormez.workspace?.calculate(false);}
   function workspaceSnapshot(){if(!S.loaded)return null;return structuredClone({...resultSnapshot(),...Object.fromEntries(historyFields.map(k=>[k,S[k]])),reference,ready:boundaryReady(),totalFrames:S.totalFrames,proposals:S.proposals,proposalReviewIndex:S.proposalReviewIndex,undo:undoStack,redo:redoStack,workspaceStage:S.workspaceStage,analysisChoices:S.analysisChoices});}
-  function restoreWorkspaceSession(data){for(const k of historyFields)if(k in data)S[k]=structuredClone(data[k]);reference=structuredClone(data.reference);S.analysisChoices={movement:true,bending:true,curvature:true};S.proposals=structuredClone(data.proposals||[]);S.proposalReviewIndex=data.proposalReviewIndex||0;undoStack.splice(0,undoStack.length,...(data.undo||[]));redoStack.splice(0,redoStack.length,...(data.redo||[]));if(S.track.length)restoreFitMetadata(data.fitMeta);S.analysisResult=data.analysisResult||null;S.workspaceStage=data.workspaceStage||(S.track.length?'analyze':'setup');S.running=S.preparing=false;setWorkflow(S.track.length?'results':boundaryReady()?'ready':'reviewingBoundary','Restored video setup.');S.workspaceStage=data.workspaceStage||(S.track.length?'analyze':'setup');els.fpsIn.value=S.fps;els.scrubber.max=S.totalFrames-1;els.frameTotal.textContent=S.totalFrames;syncScale();renderKeyframes();renderProposals();transport();recompute();showReview();seekToFrame(S.currentFrame||0);}
-  window.__wormez = { redraw:()=>redrawOverlay(), actions:{setAnalysisPaused,stopAnalysis,resetSession,acceptReviewAnchor,confirmPendingAnchor,cancelPendingAnchor,nextProposalReview},getPlaybackState:()=>({playing:playback,seeking:video.seeking}),getHistoryState:()=>({undo:undoStack.length,redo:redoStack.length}),historyList,historyGo,fitSettingsKey,captureFit,workspaceSnapshot,restoreWorkspaceSession,boundaryReady,getFit:()=>S.fitArtifact,saveResult,clearDecodedCache,buildPointsCsv,buildEvidenceCsv,saveFile:save,seekToFrame,cancelTracking,orientTrack,async discoverIndividuals(){const job=new T.Job();job.id=++S.jobId;job.clipId=S.clipId;activeJob=job;S.running=true;setWorkflow('analyzing','Finding individual worms.');transport();try{return await discoverMultipleWorms(job,(await runtime()).cv);}finally{if(activeJob===job){activeJob=null;S.running=false;setWorkflow('reviewingBoundary','Review visible boundaries for each selected worm.');transport();}}},async openWorkspaceFile(file,session){if(file.native){const owner=sourceIntent.begin();let result=file;if(!/\.(mp4|mov|m4v|webm)$/i.test(file.name))result=await window.wormezDesktop.convertVideo(file.path);if(!sourceIntent.current(owner))throw new Error('Video selection changed.');loadNativeVideo(result,false,session);}else loadFile(file,false,session);},async fitBody(){if(!boundaryReady())throw new Error('Approve the visible start and end first.');const owner=S.clipId,run=startAnalysis(S.fitArtifact?.complete&&S.fitArtifact.settingsKey===fitSettingsKey()?reanalysisRange(S.currentFrame):null),job=activeJob;await run;if(owner!==S.clipId||(job?.cancelled&&S.workflowPhase!=='error')){const error=new Error('Analysis was cancelled.');error.code='cancelled';throw error;}if(!S.fitArtifact?.complete||S.workflowPhase==='error')throw new Error(S.errors.at(-1)?.message||'Body fitting did not finish.');return S.fitArtifact;},
+  function restoreWorkspaceSession(data){for(const k of historyFields)if(k in data)S[k]=structuredClone(data[k]);reference=structuredClone(data.reference);S.analysisChoices={movement:true,bending:true,curvature:true};S.proposals=structuredClone(data.proposals||[]);S.proposalReviewIndex=data.proposalReviewIndex||0;undoStack.splice(0,undoStack.length,...(data.undo||[]));redoStack.splice(0,redoStack.length,...(data.redo||[]));if(S.track.length)restoreFitMetadata(data.fitMeta);S.analysisResult=data.analysisResult||null;S.workspaceStage=data.workspaceStage||(S.track.length?'analyze':'setup');S.running=S.preparing=false;setWorkflow(S.track.length?'results':boundaryReady()?'ready':'reviewingBoundary','Restored video setup.');S.workspaceStage=data.workspaceStage||(S.track.length?'analyze':'setup');els.fpsIn.value=S.fps;els.scrubber.max=S.totalFrames-1;els.frameTotal.textContent=S.totalFrames-1;syncScale();renderKeyframes();renderProposals();transport();recompute();showReview();seekToFrame(S.currentFrame||0);}
+  window.__wormez = { redraw:()=>redrawOverlay(), actions:{setAnalysisPaused,stopAnalysis,resetSession,acceptReviewAnchor,confirmPendingAnchor,cancelPendingAnchor,nextProposalReview},getPlaybackState:()=>({playing:playback,seeking:video.seeking}),getHistoryState:()=>({undo:undoStack.length,redo:redoStack.length}),historyList,historyGo,baseName,fitSettingsKey,captureFit,workspaceSnapshot,restoreWorkspaceSession,boundaryReady,getFit:()=>S.fitArtifact,saveResult,clearDecodedCache,buildPointsCsv,buildEvidenceCsv,saveFile:save,seekToFrame,cancelTracking,orientTrack,async discoverIndividuals(){const job=new T.Job();job.id=++S.jobId;job.clipId=S.clipId;activeJob=job;S.running=true;setWorkflow('analyzing','Finding individual worms.');transport();try{return await discoverMultipleWorms(job,(await runtime()).cv);}finally{if(activeJob===job){activeJob=null;S.running=false;setWorkflow('reviewingBoundary','Review visible boundaries for each selected worm.');transport();}}},async openWorkspaceFile(file,session){if(file.native){const owner=sourceIntent.begin();let result=file;if(!/\.(mp4|mov|m4v|webm)$/i.test(file.name))result=await window.wormezDesktop.convertVideo(file.path);if(!sourceIntent.current(owner))throw new Error('Video selection changed.');loadNativeVideo(result,false,session);}else loadFile(file,false,session);},async fitBody(){if(!boundaryReady())throw new Error('Approve the visible start and end first.');const owner=S.clipId,run=startAnalysis(S.fitArtifact?.complete&&S.fitArtifact.settingsKey===fitSettingsKey()?reanalysisRange(S.currentFrame):null),job=activeJob;await run;if(owner!==S.clipId||(job?.cancelled&&S.workflowPhase!=='error')){const error=new Error('Analysis was cancelled.');error.code='cancelled';throw error;}if(!S.fitArtifact?.complete||S.workflowPhase==='error')throw new Error(S.errors.at(-1)?.message||'Body fitting did not finish.');return S.fitArtifact;},
  get areaDiagnostics(){return{scans:areaView.scans,samples:areaView.samples.length,pending:areaView.scanning};}, refreshReview:showReview, buildSeries, buildXlsxBlob, buildPdfBlob, buildCharts, recompute, state:S, runVerification, correctAnchor, deleteAnchor, doReset, runtime, get job(){return activeJob;},get workerPool(){return{threads:passWorkers.pool.length,states:passWorkers.pool.reduce((n,w)=>n+w.active,0),pending:passWorkers.pool.reduce((n,w)=>n+w.pending.size,0)}} };
 
   els.exportXlsx.addEventListener('click', async () => {
@@ -3501,7 +3513,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
 </script>
 <script src="./lib/guided-workspace.js?v=20261204-polish"></script>
 <script src="./lib/video-workspace.js?v=20261111-controls"></script>
-<script>window.WORMEZ_BUILD='1.4.0+20261206.ribbon';</script>
+<script>window.WORMEZ_BUILD='1.4.0+20261206';</script>
 <script src="./dist-ui/wormez-ui.js?v=20261109-thorough-fixes"></script>
 
 <script>
