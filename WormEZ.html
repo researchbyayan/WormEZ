@@ -406,9 +406,9 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
         <canvas id="displayCanvas"></canvas>
         <canvas id="overlayCanvas"></canvas>
         <div id="aimCursor" hidden aria-hidden="true"></div>
-        <div class="hint-banner seed hide" id="seedHint">Click the worm to select it</div>
+        <div class="hint-banner seed hide" id="seedHint">Click the larva to select it</div>
         <div class="hint-banner calib hide" id="calibHint">Click the larva's head, then its tail</div>
-        <div class="hint-banner calib hide" id="kfHint">Click the worm to place an anchor</div>
+        <div class="hint-banner calib hide" id="kfHint">Click the larva to place an anchor</div>
         <div class="empty-state" id="emptyState">
           <div class="drop">Drop a video here</div>
           <div class="hint">or use Load Video · MP4 · WebM · MOV</div>
@@ -816,6 +816,8 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
 
   // ================= load =================
   function canReplaceSource(){if(!window.__wormez?.workspace?.queue?.busy)return true;setStatus('idle','Finish the current folder operation before switching sources.');return false;}
+  // Opening another video is safe (results are saved per video), except while an analysis is running.
+  async function confirmLeaveAnalysis(){return !S.running||await askConfirm('Stop the analysis?','An analysis is still running. Opening something else stops it, and its unfinished results are not saved.','Stop and open',true);}
   let nativePicker=0;
   async function chooseNativeVideo(){
     const picker=++nativePicker;let owner=sourceIntent.value;
@@ -829,15 +831,15 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       loadNativeVideo(result);
     }catch(error){if(picker!==nativePicker||!sourceIntent.current(owner))return;$('analysisCurtain').hidden=true;reportError(error,'Open video');setWorkflow('error','The video could not be opened.');}
   }
-  els.loadBtn.addEventListener('click',()=>{
-    if(!canReplaceSource())return;
+  els.loadBtn.addEventListener('click',async()=>{
+    if(!canReplaceSource()||!await confirmLeaveAnalysis())return;
     if(window.wormezDesktop?.openVideo){chooseNativeVideo();return;}
     els.fileInput.value='';els.fileInput.click();
   });
   els.fileInput.addEventListener('change',e=>{const f=e.target.files[0];if(f&&canReplaceSource())loadFile(f);});
   ['dragover','dragenter'].forEach(ev=>els.canvasWrap.addEventListener(ev,e=>{e.preventDefault();els.canvasWrap.style.outline='2px dashed var(--accent)';}));
   ['dragleave','drop'].forEach(ev=>els.canvasWrap.addEventListener(ev,e=>{e.preventDefault();els.canvasWrap.style.outline='';}));
-  els.canvasWrap.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('video/')&&canReplaceSource())loadFile(f);});
+  els.canvasWrap.addEventListener('drop',async e=>{const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('video/')&&canReplaceSource()&&await confirmLeaveAnalysis())loadFile(f);});
 
   function beginLoad(name,url,file=null,preserveAnchors=false) {
     cancelCameraRecording();
@@ -881,14 +883,14 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:w},height:{ideal:h},frameRate:{ideal:S.fps},...(device?{deviceId:{exact:device}}:{})}});
       if(!sourceIntent.current(owner)){stream.getTracks().forEach(t=>t.stop());return;}
       const previousUrl=video.src;S.cameraStream=stream;video.removeAttribute('src');video.srcObject=stream;video.classList.add('camera-live');if(previousUrl.startsWith('blob:'))URL.revokeObjectURL(previousUrl);
-      await video.play();if(!sourceIntent.current(owner))return;
+      await video.play().catch(e=>{if(e?.name!=='AbortError')throw e;});if(!sourceIntent.current(owner))return;
       const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');if(!sourceIntent.current(owner))return;
       const selected=stream.getVideoTracks()[0]?.getSettings().deviceId;
       $('cameraDevice').replaceChildren(...devices.map((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||`Camera ${i+1}`;o.selected=d.deviceId===selected;return o;}));
       S.loaded=true;els.emptyState.classList.add('hide');$('cameraPanel').hidden=false;$('cameraPanel').classList.remove('recording');$('recordCamera').textContent='Start recording';$('cameraStatus').textContent='Video stays on this device. No microphone is used.';sizeCanvases();drawFrame();redrawOverlay();transport();
     }catch(error){if(!sourceIntent.current(owner))return;await stopCameraStream();if(!sourceIntent.current(owner))return;S.isCamera=false;S.loaded=false;reportError(error,'Camera');setWorkflow('error','Camera access failed. Check permission and connection.');}
   }
-  $('cameraBtn').onclick=openCamera;$('cameraQuality').onchange=()=>{if(!S.mediaRecorder)openCamera();};$('cameraDevice').onchange=()=>{if(!S.mediaRecorder)openCamera();};
+  $('cameraBtn').onclick=async()=>{if(await confirmLeaveAnalysis())openCamera();};$('cameraQuality').onchange=()=>{if(!S.mediaRecorder)openCamera();};$('cameraDevice').onchange=()=>{if(!S.mediaRecorder)openCamera();};
   $('closeCamera').onclick=()=>{doReset();S.loaded=false;S.isCamera=false;els.emptyState.classList.remove('hide');fctx.clearRect(0,0,frameC.width,frameC.height);octx.clearRect(0,0,overC.width,overC.height);transport();setWorkflow('idle','Load a recording or connect a camera to begin.');};
   async function sampleCamera(){const stream=S.cameraStream;if(!stream||video.readyState<2)return;try{const {cv}=await runtime();if(S.cameraStream!==stream)return;if(frameC.width!==video.videoWidth||frameC.height!==video.videoHeight)sizeCanvases();fctx.drawImage(video,0,0,frameC.width,frameC.height);const image=cv.matFromImageData(fctx.getImageData(0,0,frameC.width,frameC.height));try{const list=T.candidates(cv,image,reference,null),previous=S.provisional.at(-1),twoBack=S.provisional.at(-2),candidate=T.choose(list,previous,previous&&S.larvaLen?Math.max(4,S.larvaLen*.5):Infinity);if(!candidate)return;const anatomy=A.geometry(candidate.outline);if(!anatomy)return;if(!reference){reference=candidate;S.larvaLen=anatomy.length;S.larvaWidth=candidate.width;}const physical=T.proximity(candidate,previous,twoBack,S.larvaLen,.5);const frame=S.provisional.length,p={frame,x:anatomy.center.x,y:anatomy.center.y,status:physical.ok?'provisional':'uncertain',origin:'camera',reason:physical.reason,anatomy};S.provisional.push(p);S.currentFrame=frame;S.totalFrames=frame+1;S.duration=S.totalFrames/S.fps;els.frameNum.textContent=frame;els.frameTotal.textContent=S.totalFrames;redrawOverlay(physical.ok?p:null);}finally{image.delete();}}catch(e){reportError(e,'Live tracking');}}
   $('recordCamera').onclick=async()=>{if(S.mediaRecorder&&S.mediaRecorder.state!=='inactive'){S.mediaRecorder.stop();return;}let captureId=null;try{const mimeType=supportedRecordingType();if(!mimeType)throw new Error('This system has no supported local camera encoder.');S.recordingChunks=[];let captureWrite=Promise.resolve(),captureError=null;const native=window.wormezDesktop?.beginCapture?await window.wormezDesktop.beginCapture(mimeType):null;S.recordingId=native?.id||null;captureId=S.recordingId;const session={id:captureId,write:captureWrite,cancelled:false};S.cameraSession=session;const recorder=new MediaRecorder(S.cameraStream,{mimeType,videoBitsPerSecond:6_000_000});S.mediaRecorder=recorder;recorder.ondataavailable=e=>{if(session.cancelled||!e.data.size)return;if(captureId){const chunk=e.data;captureWrite=captureWrite.then(async()=>{if(captureError||session.cancelled)return;const data=await chunk.arrayBuffer();if(session.cancelled)return;await window.wormezDesktop.appendCapture(captureId,data);}).catch(error=>{captureError=error;if(session.cancelled)return;reportError(error,'Camera write');if(recorder.state!=='inactive')recorder.stop();});session.write=captureWrite;}else S.recordingChunks.push(e.data);};recorder.onerror=e=>reportError(e.error||e,'Camera recording');recorder.onstop=async()=>{if(session.cancelled)return;try{setWorkflow('finalizingRecording','Saving the recording before boundary review.');$('cameraStatus').textContent='Finalizing local recording…';await captureWrite;if(session.cancelled)return;if(captureError)throw captureError;let result;if(captureId){result=await window.wormezDesktop.finishCapture(captureId);if(session.cancelled)return;}else{const blob=new Blob(S.recordingChunks,{type:mimeType});const file=new File([blob],`wormez-${Date.now()}.webm`,{type:mimeType});await stopCameraStream();if(session.cancelled)return;$('cameraPanel').hidden=true;S.mediaRecorder=null;S.recordingId=null;S.cameraSession=null;loadFile(file,true);return;}await stopCameraStream();if(session.cancelled)return;$('cameraPanel').hidden=true;S.mediaRecorder=null;S.recordingId=null;S.cameraSession=null;loadNativeVideo(result,true);}catch(e){if(captureId)await window.wormezDesktop.cancelCapture(captureId).catch(()=>{});if(session.cancelled)return;await stopCameraStream();S.mediaRecorder=null;S.recordingId=null;S.cameraSession=null;$('cameraPanel').classList.remove('recording');$('recordCamera').textContent='Start recording';reportError(e,'Finalize recording');setWorkflow('error','The recording could not be finalized.');}};recorder.start(1000);S.recordingStartedAt=Date.now();S.provisional=[];S.recordingTimer=setInterval(()=>{const sec=Math.floor((Date.now()-S.recordingStartedAt)/1000);$('cameraStatus').innerHTML=`<span class="recording-dot"></span>Recording ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} · live path is provisional`;sampleCamera();},200);$('cameraPanel').classList.add('recording');$('recordCamera').textContent='Stop recording';setWorkflow('recording','Recording locally. Live tracking is provisional.');}catch(e){if(captureId)await window.wormezDesktop.cancelCapture(captureId).catch(()=>{});S.mediaRecorder=null;S.recordingId=null;S.cameraSession=null;reportError(e,'Camera recording');setWorkflow('error','Recording could not start.');}};
@@ -901,7 +903,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
         const cleanup=()=>{clearTimeout(timer);video.removeEventListener('durationchange',changed);};
         const changed=()=>{if(Number.isFinite(video.duration)){cleanup();resolve();}};
         video.addEventListener('durationchange',changed);video.currentTime=1e10;
-      });}catch(e){if(pendingLoad!==load)return;pendingLoad=null;pendingWorkspaceSession=null;$('analysisProgress').hidden=$('analysisCurtain').hidden=true;reportError(e,'Loading');setWorkflow('error','This video has no readable duration.');setStatus('idle','Needs attention. See the message on the video.');return;}
+      });}catch(e){if(pendingLoad!==load)return;pendingLoad=null;pendingWorkspaceSession=null;$('analysisProgress').hidden=$('analysisCurtain').hidden=true;reportError(e,'Loading');setWorkflow('error','This video has no readable duration.');setStatus('idle','Something needs attention. See the message on the video.');return;}
     }
     if(pendingLoad!==load||S.clipId!==load.clipId||video.src!==load.source)return;pendingLoad=null;
     S.loaded = true; S.duration = video.duration;
@@ -1168,7 +1170,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   function clearSeed() {
     S.seeded=false; S.seedPos=S.lastPos=null;
     els.seedNote.textContent = 'tracker not placed'; els.trackerState.textContent = 'Not selected';
-    if (S.loaded) { els.seedHint.classList.remove('hide'); setStatus('seedwait','select the worm'); }
+    if (S.loaded) { els.seedHint.classList.remove('hide'); setStatus('seedwait','Click the larva to select it'); }
     redrawOverlay(); updateRunReady();
   }
 
@@ -1306,9 +1308,10 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     else if(e.key==='Enter'&&S.scaleSuggestion){e.preventDefault();$('confirmDish').click();}
     else if(e.key==='Backspace'){e.preventDefault();$('undoRimPoint').click();}
   });
-  els.fpsIn.addEventListener('change', () => {
+  els.fpsIn.addEventListener('change', async () => {
     const v=parseFloat(els.fpsIn.value);
     if(S.running||!Number.isFinite(v)||v<1||v>240){els.fpsIn.value=S.fps;return;}
+    if(S.loaded&&S.track.length&&!await askConfirm('Change the frame rate?',`The current results will be cleared, and your anchors will move to match ${v} fps. You will need to analyze again. You can undo this.`,'Change frame rate',true)){els.fpsIn.value=S.fps;return;}
     remember('frame rate');const old=S.fps;S.fps=v;
     S.headSeeds=[];S.tailSeeds=[];S.landmarkMode=null;
     if(S.loaded){
@@ -1317,7 +1320,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       S.keyframes=[...new Map(S.keyframes.filter(p=>p.origin==='manual').map(p=>{const k={...p,frame:remap(p.frame)};return[k.frame,k];})).values()];
       if(S.seedPos)S.seedPos.frame=remap(S.seedPos.frame||0);
       S.deletedAnchors.clear();S.track=[];S.smoothed=[];S.resampled=[];S.dispSeries=[];disableExports();
-      seekToFrame(Math.floor(video.currentTime*v));renderKeyframes();showReview();setStatus('idle','Frame rate changed · Track to repeat verification');
+      seekToFrame(Math.floor(video.currentTime*v));renderKeyframes();showReview();setStatus('idle','Frame rate changed. Analyze again to update the results.');
     }
     recompute();
   });
@@ -1949,21 +1952,56 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   for(const event of ['pointerdown','wheel','dblclick'])$('errorPanel').addEventListener(event,e=>e.stopPropagation());
   $('errorPanel').addEventListener('toggle',positionVideoIssue);
   $('errorPanel').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();$('dismissErrors').click();}});
-  function readableIssue(message){
-    const clean=String(message).trim().replace(/\u2014/g,'. ').replace(/TAPIR/gi,'motion model');
-    if(clean==='Camera movement: center motion cannot be isolated')return "Camera movement prevents reliable tracking of the larva's center.";
-    if(clean==='Motion and appearance checks disagree')return "Motion and appearance checks do not agree. Review the larva's position in this frame.";
-    return clean?clean[0].toUpperCase()+clean.slice(1)+(/[.!?]$/.test(clean)?'':'.'):'An unexpected error occurred. Please try again.';
+  // In-app replacement for window.confirm(): same look as Settings, Escape cancels, Enter confirms.
+  function askConfirm(title,text,okLabel='OK',danger=false){
+    return new Promise(resolve=>{
+      const d=document.createElement('dialog');d.className='wz-confirm';d.setAttribute('aria-labelledby','wzConfirmTitle');
+      d.innerHTML='<h2 id="wzConfirmTitle"></h2><p></p><div class="wz-confirm-actions"><button type="button" class="btn" value="cancel">Cancel</button><button type="button" class="btn primary" value="ok"></button></div>';
+      d.querySelector('h2').textContent=title;d.querySelector('p').textContent=text;const ok=d.querySelector('[value=ok]');ok.textContent=okLabel;if(danger)ok.classList.add('danger');
+      const done=v=>{d.close();d.remove();resolve(v);};
+      d.querySelector('[value=cancel]').onclick=()=>done(false);ok.onclick=()=>done(true);
+      d.addEventListener('cancel',e=>{e.preventDefault();done(false);});
+      d.addEventListener('mousedown',e=>{if(e.target===d)done(false);});
+      document.body.appendChild(d);d.showModal();ok.focus();
+    });
+  }
+  // Turns any error into one calm sentence a user can act on. Returns null for browser noise that needs no action.
+  const ISSUE_STAGES={Application:'WormEZ','Camera write':'Camera recording','Cancel recording':'Camera recording','Finalize recording':'Camera recording',Decoder:'Video decoding','Open video':'Opening video',Loading:'Opening video','Motion model recovery':'Recover Gaps','Gap recovery':'Recover Gaps','Maximize video':'Video view'};
+  const FRAME_STAGES=new Set(['Analysis','Anchor review','Backward verification','Landmark review','Live tracking','Quick scan','Tracking review','Dish detection','Recover Gaps','Video decoding']);
+  function friendlyIssue(error,stage){
+    const name=error?.name||'',raw=String(error?.message??error??'').trim();
+    if(name==='AbortError'||/play\(\) request was interrupted|The operation was aborted|ResizeObserver loop/i.test(raw))return null;
+    const camera=/camera/i.test(stage);
+    if(name==='NotAllowedError'||/Permission denied/i.test(raw))return camera?'WormEZ is not allowed to use the camera. On a Mac, open System Settings › Privacy & Security › Camera and turn on WormEZ, then try again.':'Your computer blocked this action. Check permissions and try again.';
+    if(name==='NotFoundError'||/Requested device not found/i.test(raw))return camera?'No camera was found. Connect a camera and try again.':'The file could not be found. It may have been moved or deleted.';
+    if(name==='OverconstrainedError')return 'The chosen camera does not support this quality setting. Choose a lower quality and try again.';
+    if(name==='NotReadableError'||/Could not start video source/i.test(raw))return camera?'The camera is busy. Close other apps that use it (Zoom, FaceTime, Photo Booth) and try again.':'The file could not be read. Check that it is not open in another app.';
+    if(name==='NotSupportedError'||/MEDIA_ERR_SRC_NOT_SUPPORTED|no supported source|format.*not supported/i.test(raw))return 'This video format is not supported. Convert it to MP4 (H.264) and open it again.';
+    if(name==='QuotaExceededError'||/ENOSPC|no space left/i.test(raw))return 'The disk is full. Free some space and try again.';
+    if(/EACCES|EPERM|operation not permitted/i.test(raw))return 'WormEZ does not have permission to use that folder. Choose another location.';
+    if(/Failed to fetch|NetworkError|ERR_INTERNET|ENOTFOUND|ECONNREFUSED/i.test(raw))return 'WormEZ could not connect. Check your internet connection and try again.';
+    if(/out of memory|Array buffer allocation failed|Invalid array length/i.test(raw))return 'This computer ran out of memory. Close other apps or trim the video, then try again.';
+    if(name==='TypeError'||name==='ReferenceError'||name==='RangeError'||/is not a function|Cannot read propert|undefined is not|null is not/i.test(raw))return 'Something went wrong inside WormEZ. Your video and work are safe. Try again, and restart WormEZ if it happens again.';
+    if(raw==='Camera movement: center motion cannot be isolated')return "Camera movement prevents reliable tracking of the larva's center.";
+    if(raw==='Motion and appearance checks disagree')return "Motion and appearance checks do not agree. Review the larva's position in this frame.";
+    const clean=raw.replace(/https?:\/\/\S+/g,'').replace(/^(Uncaught\s+)?(\w*Error|DOMException|Exception):\s*/i,'').replace(/\s*—\s*/g,'. ').replace(/TAPIR/gi,'motion model').replace(/\s+/g,' ').trim().replace(/[\s.]+$/,'');
+    return clean?clean[0].toUpperCase()+clean.slice(1)+(/[!?]$/.test(clean)?'':'.'):'Something went wrong. Please try again.';
   }
   function reportError(error,stage='Analysis',log=true){
     if(log)console.error('[WormEZ] '+stage+':',error?.stack||error);
-    const message=error?.message||String(error),last=S.errors.at(-1);
-    if(last?.message===message&&last.stage===stage)last.count++;else S.errors.push({stage,message,frame:S.currentFrame,count:1});
+    const message=friendlyIssue(error,stage);if(!message)return;
+    stage=ISSUE_STAGES[stage]||stage;
+    const last=S.errors.at(-1);
+    if(last?.message===message&&last.stage===stage)last.count++;else S.errors.push({stage,message,frame:FRAME_STAGES.has(stage)&&S.loaded?S.currentFrame:null,count:1});
     if($('errorPanel').hidden)delete $('errorPanel').dataset.placed;
     window.dispatchEvent(new Event('wormez:issue'));
     if($('errorPanel').parentElement!==els.canvasWrap)els.canvasWrap.appendChild($('errorPanel'));
-    $('errorPanel').hidden=false;$('errorPanel').open=true;$('errorSummaryText').textContent=`${S.errors.length} ${S.errors.length===1?'issue needs':'issues need'} attention`;$('errorList').replaceChildren();
-    for(const e of S.errors.slice().reverse()){const p=document.createElement('p');p.textContent=`${e.stage} · Frame ${e.frame}: ${readableIssue(e.message)}${e.count>1?' Repeated '+e.count+' times.':''}`;$('errorList').appendChild(p);}
+    $('errorPanel').hidden=false;$('errorPanel').open=true;$('errorSummaryText').textContent=S.errors.length===1?'Something needs your attention':`${S.errors.length} things need your attention`;$('errorList').replaceChildren();
+    for(const e of S.errors.slice().reverse()){
+      const p=document.createElement('p'),b=document.createElement('strong');
+      b.textContent=e.stage+(e.frame!=null?` · frame ${e.frame}`:'');p.append(b,document.createElement('br'),e.message+(e.count>1?` (happened ${e.count} times)`:''));
+      $('errorList').appendChild(p);
+    }
     positionVideoIssue();
     const issueRect=$('errorPanel').getBoundingClientRect();if(!document.querySelector('dialog[open]')&&(issueRect.top<64||issueRect.bottom>innerHeight-12))els.canvasWrap.scrollIntoView({behavior:'instant',block:'center'});
   }
@@ -2015,7 +2053,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     setWorkflow(S.loaded?'ready':'idle',S.loaded?'Recording reset. Review the frame and add anchors before analysis.':'Load a recording to begin.');
   }
   function resetSession(){S.jobId++;if(S.multi){undoStack.length=redoStack.length=0;historyButtons();}else remember('reset');doReset();}
-  els.resetBtn.addEventListener('click',()=>{if(!confirm('Reset this clip? Current anchors, corrections and results will be cleared. The original video stays unchanged.'))return;if(window.__wormez?.machine){window.__wormez.machine.send({type:'session.reset'});return;}if(S.loaded)resetSession();});
+  els.resetBtn.addEventListener('click',async()=>{if(!await askConfirm('Reset this clip?','Your anchors, corrections and results for this clip will be cleared. The video file itself is not changed.','Reset',true))return;if(window.__wormez?.machine){window.__wormez.machine.send({type:'session.reset'});return;}if(S.loaded)resetSession();});
 
 
   const T = window.WormTracker;
@@ -2143,12 +2181,12 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     clockPlayback=rate>16;
     if(!clockPlayback)try{video.playbackRate=rate;}catch{clockPlayback=true;}
     if(clockPlayback){video.pause();playbackOrigin=video.currentTime;playbackStarted=performance.now();}
-    else if(playback&&wasClock)video.play().catch(error=>{pauseVideo();reportError(error,'Playback');});
+    else if(playback&&wasClock)video.play().catch(error=>{if(error?.name==='AbortError')return;pauseVideo();reportError(error,'Playback');});
   }
   playBtn.addEventListener('click',async()=>{
     if(playback){pauseVideo();return;}
     if(video.currentTime>=S.duration-.05) seekToFrame(0);
-    try {configurePlaybackSpeed();if(!clockPlayback)await video.play();playback=true;playBtn.innerHTML='<i class="fas fa-pause" aria-hidden="true"></i><span class="sr-only">Pause Ⅱ</span>';}catch(e){reportError(e,'Playback');setStatus('idle','Playback needs attention. See the message on the video.');}
+    try {configurePlaybackSpeed();if(!clockPlayback)await video.play();playback=true;playBtn.innerHTML='<i class="fas fa-pause" aria-hidden="true"></i><span class="sr-only">Pause Ⅱ</span>';}catch(e){if(e?.name==='AbortError')return;reportError(e,'Playback');setStatus('idle','Playback stopped. See the message on the video.');}
   });
   $('playbackSpeed').addEventListener('change',configurePlaybackSpeed);
   video.addEventListener('ended',pauseVideo);
@@ -2242,8 +2280,9 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   $('editSelectedAnchor').onclick=startSelectedAnchorEdit;
   $('closeSelectedAnchor').onclick=()=>{S.selectedAnchorFrame=null;renderSelectedAnchorCard();renderKeyframes();renderTimelineMarkers();setPointerMode('navigate');};
   $('deleteSelectedAnchor').onclick=()=>{const frame=S.selectedAnchorFrame,bounds=visibleBounds();if(frame==null||[bounds.start,bounds.end].includes(frame))return;deleteAnchor(frame);renderTimelineMarkers();};
-  $('unavailableSelectedAnchor').onclick=()=>{
+  $('unavailableSelectedAnchor').onclick=async()=>{
     const frame=S.selectedAnchorFrame,k=S.keyframes.find(p=>p.frame===frame&&p.origin==='manual');if(!k||S.running)return;
+    if(S.track.length&&[visibleBounds().start,visibleBounds().end].includes(frame)&&!await askConfirm('Mark the larva as not found here?','This is the first or last anchor, so all current results will be cleared. You will need to place a new boundary anchor and analyze again. You can undo this.','Clear results',true))return;
     remember('larva not found at anchor');const range=editRange(frame),wasBoundary=[visibleBounds().start,visibleBounds().end].includes(frame);
     S.unavailable.push({start:frame,end:frame});S.unavailable.sort((a,b)=>a.start-b.start);
     S.keyframes=S.keyframes.filter(p=>p.frame!==frame);S.proposals=S.proposals.filter(p=>p.frame!==frame);S.deletedAnchors.add(frame);
@@ -2272,7 +2311,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   function guideMissingBoundary(){
     if(!S.loaded||S.running||S.track.length||S.proposalReviewIndex<S.proposals.length)return;
     const b=visibleBounds(),frame=[b.start,b.end].find(f=>!S.keyframes.some(k=>k.frame===f&&k.origin==='manual'));
-    if(frame==null){setWorkflow('ready','Boundary anchors are ready. Scrub the recording or press Start analysis.');setStatus('idle','Anchor review complete · press Start analysis');transport();return;}
+    if(frame==null){setWorkflow('ready','Boundary anchors are ready. Scrub the recording or press Start analysis.');setStatus('idle','Anchors reviewed. Press Start analysis.');transport();return;}
     const role=frame===b.start?'start':'end';
     setWorkflow('reviewingBoundary',`Place the missing ${role} anchor, or mark the unavailable boundary frames.`);
     $('fitFrame').click();pauseVideo();seekToFrame(frame);$('pointerPlaceAnchor').click();
@@ -2480,9 +2519,9 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       S.boundaryFrames={start:await findBoundary('start'),end:await findBoundary('end')};S.proposals.sort((a,b)=>a.frame-b.frame);
       if(S.pendingCameraAnchors?.length){for(const k of S.pendingCameraAnchors)if(k.frame<S.totalFrames&&!S.keyframes.some(q=>q.frame===k.frame))S.keyframes.push({...k,origin:'manual',status:'manual'});S.keyframes.sort((a,b)=>a.frame-b.frame);S.pendingCameraAnchors=null;renderKeyframes();}
       $('setupNote').textContent=`${S.proposals.length} proposed anchors. Only anchors you accept constrain tracking.`+(S.boundaryFrames.end===null?' The end was not identified: scrub to the last visible frame and save an anchor, or mark the trailing range unavailable.':'');
-      setStatus('idle','Ready to review · press Start analysis');
+      setStatus('idle','Ready. Press Start analysis.');
     }catch(e){if(activeJob===job&&!job.cancelled){reportError(e,'Quick scan');setWorkflow('error','Quick scan needs a manual anchor on a clear frame.');$('setupNote').textContent='Automatic setup needs help. Scrub to a clear frame and add an anchor, then press Start analysis.';}}
-    finally{if(activeJob===job&&job.clipId===S.clipId){activeJob=null;S.running=false;S.preparing=false;els.pointsCount.textContent=S.track.length;els.trackerState.textContent=S.proposals.length?'Awaiting anchor review':'Needs an anchor';$('analysisProgress').hidden=$('analysisCurtain').hidden=true;renderProposals();transport();if(S.proposals.length){setWorkflow('reviewingBoundary','Review the first and last visible anchors, then the clear interior suggestions.');showProposalReview(0);}else{setWorkflow('reviewingBoundary','No reliable proposals were found. Add anchors on the first and last visible frames.');setStatus('idle','Manual anchors needed · place and save the visible start and end');seekToFrame(0);}if(!S.multi){const clip=S.clipId;restoreResult(clip).then(()=>{if(clip===S.clipId&&!S.proposals.length)guideMissingBoundary();});}else{saveWormSession();renderMultiWorms();}}}
+    finally{if(activeJob===job&&job.clipId===S.clipId){activeJob=null;S.running=false;S.preparing=false;els.pointsCount.textContent=S.track.length;els.trackerState.textContent=S.proposals.length?'Awaiting anchor review':'Needs an anchor';$('analysisProgress').hidden=$('analysisCurtain').hidden=true;renderProposals();transport();if(S.proposals.length){setWorkflow('reviewingBoundary','Review the first and last visible anchors, then the clear interior suggestions.');showProposalReview(0);}else{setWorkflow('reviewingBoundary','No reliable proposals were found. Add anchors on the first and last visible frames.');setStatus('idle','Place an anchor where the larva first appears and where it last appears.');seekToFrame(0);}if(!S.multi){const clip=S.clipId;restoreResult(clip).then(()=>{if(clip===S.clipId&&!S.proposals.length)guideMissingBoundary();});}else{saveWormSession();renderMultiWorms();}}}
   }
   // ================= saved results (IndexedDB, local only) =================
   // Keep previous algorithm results intact, but never present them as results
@@ -2963,7 +3002,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     for(const r of identityRanges){const b=document.createElement('button');b.className='btn ghost';b.textContent=`Head/tail uncertain · frames ${r.start}–${r.end}`;b.onclick=()=>{pauseVideo();seekToFrame(r.start);S.landmarkMode='head';reportError('The head and tail could not be identified reliably. Click the head on the video to correct it.','Landmark review',false);};reviewList.appendChild(b);}
     for(const r of ranges) {
       const reason=S.track.some(p=>p.frame>=r.start&&p.frame<=r.end&&p.modelHint)?'A model suggested a location, but movement remains unverified.':S.track.find(p=>p.frame===r.start)?.reason||'The body center could not be verified.';
-      const b=document.createElement('button');b.className='btn ghost';b.textContent=`Review frames ${r.start}–${r.end}`;b.title=readableIssue(reason);
+      const b=document.createElement('button');b.className='btn ghost';b.textContent=`Review frames ${r.start}–${r.end}`;b.title=friendlyIssue(reason,'Analysis')||'';
       b.onclick=()=>{pauseVideo();seekToFrame(r.start);S.kfMode=true;setPointerMode('place-anchor');els.kfHint.textContent='Place anchor · click the larva center, then confirm ✓';els.kfHint.classList.remove('hide');reportError(reason,'Tracking review',false);};reviewList.appendChild(b);
     }
   }
@@ -3122,7 +3161,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       captureFit(true);S.workspaceStage='fit';setStatus('idle',T.intervals(S.track).length?'Checks complete · review uncertain intervals':'Analysis complete · targeted checks');setWorkflow('results',T.intervals(S.track).length?'Analysis finished with intervals that need review.':'Analysis complete. Single-pass tracking and targeted reverse checks are identified in the evidence export.');saveResult();els.runBtn.textContent='Re-analyze';
     } catch(e) {
       if(activeJob===job&&!job.cancelled&&!(e instanceof T.Cancelled)){
-        reportError(e,job.pass);inputAlert();setStatus('idle','Needs attention. See the message on the video.');setWorkflow('error',e.message);
+        reportError(e,job.pass);inputAlert();setStatus('idle','Something needs attention. See the message on the video.');setWorkflow('error',e.message);
         els.trackerState.textContent=S.seeded?'needs correction':'needs selection';
       }
       job.cancel();
@@ -3143,10 +3182,10 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   }
   function stopAnalysis(){
     if(!S.running&&!activeJob)return;
-    if(S.multi)S.multi.batchRunning=false;cancelTracking();$('setupPanel').hidden=false;transport();recompute();showReview();renderKeyframes();const ok=S.track.length>1;els.exportXlsx.disabled=els.exportPdf.disabled=els.exportPoints.disabled=!ok;setWorkflow(S.track.length?'results':'ready','Stopped. Completed points are preserved; unresolved frames remain gaps.');showReview();setStatus('idle','Stopped · incomplete results are not verified');renderMultiWorms();
+    if(S.multi)S.multi.batchRunning=false;cancelTracking();$('setupPanel').hidden=false;transport();recompute();showReview();renderKeyframes();const ok=S.track.length>1;els.exportXlsx.disabled=els.exportPdf.disabled=els.exportPoints.disabled=!ok;setWorkflow(S.track.length?'results':'ready','Stopped. Completed points are preserved; unresolved frames remain gaps.');showReview();setStatus('idle','Stopped. Partial results are not verified.');renderMultiWorms();
   }
-  els.runBtn.addEventListener('click',()=>{
-    if(!S.running&&S.track.length&&!confirm('Run analysis again using your approved anchors? Results in the affected interval will be replaced.'))return;
+  els.runBtn.addEventListener('click',async()=>{
+    if(!S.running&&S.track.length&&!await askConfirm('Analyze again?','WormEZ will re-run the analysis from your approved anchors and replace the current results.','Analyze again'))return;
     if(window.__wormez?.machine){const clip=S.clipId;window.__wormez.machine.send({type:S.running?'analysis.stop':'analysis.start'}).then(result=>{if(!result.ok&&result.code!=='cancelled'&&clip===S.clipId)setStatus('idle',result.reason);});return;}
     if(S.running){stopAnalysis();return;}
     (window.__wormez.workspace?.fit()||startAnalysis(S.fitArtifact?.complete&&S.fitArtifact.settingsKey===fitSettingsKey()?reanalysisRange(S.currentFrame):null))?.catch(error=>reportError(error,'Analysis'));
@@ -3157,13 +3196,13 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   async function save(filename, data) {
     try {
       const blob = (data instanceof Blob) ? data : new Blob([data], {type:'application/octet-stream'});
-      if(window.wormezDesktop?.saveFile){const result=await window.wormezDesktop.saveFile(filename,await blob.arrayBuffer());if(result?.saved){setStatus('idle','saved '+filename);return;}return;}
+      if(window.wormezDesktop?.saveFile){const result=await window.wormezDesktop.saveFile(filename,await blob.arrayBuffer());if(result?.saved){setStatus('idle','Saved '+filename);return;}return;}
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = filename;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      setStatus('idle','saved '+filename);
-    } catch (e) { reportError(e,'Export');setStatus('idle','The file could not be saved. See the message on the video.'); }
+      setStatus('idle','Saved '+filename);
+    } catch (e) { reportError(e,'Export');setStatus('idle','The file was not saved. See the message on the video.'); }
   }
   const baseName = () => (S.fileName.replace(/\.[^.]+$/,'') || 'track')+(S.multi?`_worm_${S.multi.activeId}`:'');
   function physicalFields(p,previous,step,cumulative){
@@ -3409,11 +3448,11 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
  get areaDiagnostics(){return{scans:areaView.scans,samples:areaView.samples.length,pending:areaView.scanning};}, refreshReview:showReview, buildSeries, buildXlsxBlob, buildPdfBlob, buildCharts, recompute, state:S, runVerification, correctAnchor, deleteAnchor, doReset, runtime, get job(){return activeJob;},get workerPool(){return{threads:passWorkers.pool.length,states:passWorkers.pool.reduce((n,w)=>n+w.active,0),pending:passWorkers.pool.reduce((n,w)=>n+w.pending.size,0)}} };
 
   els.exportXlsx.addEventListener('click', async () => {
-    try { setStatus('recording','building Excel…'); const blob=await buildXlsxBlob(); await save(baseName()+'_wormez.xlsx', blob);setStatus('idle','Excel exported'); }
+    try { setStatus('recording','Building the Excel file…'); const blob=await buildXlsxBlob(); await save(baseName()+'_wormez.xlsx', blob);setStatus('idle','Excel exported'); }
     catch(e){ reportError(e,'Export');setStatus('idle', e.message==='lib-missing' ? 'Excel library did not load' : 'Excel export failed'); }
   });
   els.exportPdf.addEventListener('click', async () => {
-    try { setStatus('recording','building PDF…'); const blob=buildPdfBlob(); await save(baseName()+'_wormez.pdf', blob);setStatus('idle','PDF exported'); }
+    try { setStatus('recording','Building the PDF…'); const blob=buildPdfBlob(); await save(baseName()+'_wormez.pdf', blob);setStatus('idle','PDF exported'); }
     catch(e){ reportError(e,'Export');setStatus('idle', e.message==='lib-missing' ? 'PDF library did not load' : 'PDF export failed'); }
   });
 

@@ -1254,3 +1254,14 @@ html.react-ui .controls input.num-in::placeholder{color:color-mix(in srgb,var(--
 .ai-bar{height:6px;border-radius:999px;background:var(--rule);overflow:hidden}.ai-bar span{display:block;height:100%;background:var(--accent);border-radius:inherit;transition:width .3s ease}
 .ai-pill{font:500 11px var(--sans);padding:3px 10px;border-radius:999px;border:1px solid var(--rule-strong);color:var(--ink-faint)}
 .ai-pill.ok{border-color:#2e9e5b;color:#2e9e5b;background:color-mix(in srgb,#2e9e5b 10%,transparent)}
+/* In-app confirm dialog (askConfirm in WormEZ.html) */
+.wz-confirm{width:min(400px,calc(100vw - 32px));padding:20px 22px 16px;border:1px solid var(--rule-strong);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:0 24px 80px rgba(0,0,0,.22);font:13px/1.45 var(--sans);animation:settings-enter .16s ease-out both}
+.wz-confirm::backdrop{background:rgba(20,26,22,.28);backdrop-filter:blur(2px)}
+.wz-confirm h2{margin:0 0 6px;font:600 15px var(--sans)}
+.wz-confirm p{margin:0 0 18px;color:var(--ink-soft)}
+.wz-confirm-actions{display:flex;justify-content:flex-end;gap:8px}
+.wz-confirm .btn.danger{background:#b4412f;border-color:#b4412f;color:#fff}
+@media(prefers-reduced-motion:reduce){.wz-confirm{animation:none}}
+/* Issue panel: stage on its own line, message below */
+#errorList p{margin:8px 0 0;line-height:1.4}#errorList p strong{font-weight:600}#errorList p+p{padding-top:8px;border-top:1px solid var(--rule)}
+.wz-confirm,.wz-confirm *{text-transform:none}

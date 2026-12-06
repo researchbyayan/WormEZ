@@ -19,7 +19,7 @@ test('misplaced errors return to the video with sentence-case messages',async({p
  await page.goto('file://'+path.resolve('WormEZ.html'));await page.waitForFunction(()=>!!window.__wormez);
  await page.evaluate(()=>{document.querySelector('.stage').appendChild(errorPanel);window.dispatchEvent(new ErrorEvent('error',{error:new Error('Camera movement: center motion cannot be isolated')}));});
  await expect(page.locator('#canvasWrap > #errorPanel')).toBeVisible();
- await expect(page.locator('#errorSummaryText')).toHaveText('1 issue needs attention');
+ await expect(page.locator('#errorSummaryText')).toHaveText('Something needs your attention');
  await expect(page.locator('#errorList')).toContainText("Camera movement prevents reliable tracking of the larva's center.");
  expect(await page.locator('#errorSummary').evaluate(el=>getComputedStyle(el).textTransform)).toBe('none');
  await page.getByRole('button',{name:'Dismiss issues',exact:true}).click();
