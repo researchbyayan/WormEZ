@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="./dist-ui/wormez-ui.css?v=20261109-thorough-fixes">
 <style>html{background:var(--ground)}html.ui-booting body{visibility:hidden}
 /* Generic launch screen shown while the runtime loads, instead of a blank window. */
-html.ui-booting::before{content:"Worm";position:fixed;left:50%;bottom:50%;transform:translateX(-50%);display:block;white-space:nowrap;font:italic 500 40px/1 var(--serif);color:var(--ink);letter-spacing:-.02em;padding-right:44px;background:url("./lib/ez-mark.svg") right 0 bottom .1em/auto .74em no-repeat}
+html.ui-booting::before{content:"Worm";position:fixed;left:50%;bottom:50%;transform:translateX(-50%);display:block;white-space:nowrap;font:italic 500 40px/1 var(--serif);color:var(--ink);letter-spacing:-.02em;padding-right:44px;background:url("./lib/ez-mark.svg") right 0 bottom 5.25px/auto 28.5px no-repeat}
 html.ui-booting[data-theme="dark"]::before{background-image:url("./lib/ez-mark-light.svg")}
 @media (prefers-color-scheme:dark){html.ui-booting:not([data-theme])::before{background-image:url("./lib/ez-mark-light.svg")}}
 html.ui-booting::after{content:"Initializing";position:fixed;inset:calc(50% + 14px) 0 auto 0;text-align:center;font:500 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);animation:boot-dots 1.2s steps(1,end) infinite}@keyframes boot-dots{0%{content:"Initializing\00a0\00a0\00a0"}25%{content:"Initializing.\00a0\00a0"}50%{content:"Initializing..\00a0"}75%{content:"Initializing..."}}
@@ -390,7 +390,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     <h2>Review before analysis</h2>
     <p id="setupNote" class="help">Review suggested anchors or place your own.</p>
     <div class="setup-actions"><button class="btn" id="markUnavailableStart">Mark unavailable</button><button class="btn ghost" id="rescanClip">Rescan</button></div>
-    <p class="help" id="unavailableHelp">Larva hidden? Mark the start, scrub to the end, confirm.</p><div id="unavailableIntervals" aria-label="Unavailable intervals"></div><p class="help" id="unavailableNote">No frames marked unavailable.</p>
+    <p class="help" id="unavailableHelp">If the larva is hidden for part of the video, mark where it disappears, go to where it returns, then confirm.</p><div id="unavailableIntervals" aria-label="Unavailable intervals"></div><p class="help" id="unavailableNote">No frames marked unavailable.</p>
     <label class="help" id="soundAlertsRow"><input type="checkbox" id="soundAlerts" checked> Sound when input is needed after Start</label>
     <div id="proposalList" class="setup-actions" aria-label="Proposed anchors" hidden></div>
   </section>
@@ -495,7 +495,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
 
       <section class="panel" id="scalePane">
         <h2>Scale &amp; timing</h2>
-        <p class="help setup-explainer" style="margin:0 0 12px">Estimated automatically. Adjust on a clear frame if needed.</p>
+        <p class="help setup-explainer" style="margin:0 0 12px">Measured automatically. Adjust on a clear frame if needed.</p>
         <div class="m" style="padding-top:0"><span class="m-label">Length</span><span class="m-primary" id="dimLen" style="font-size:16px">·</span></div>
         <div class="m"><span class="m-label">Width</span><span class="m-primary" id="dimWid" style="font-size:16px">·</span></div>
         <button class="btn calib" id="calibBtn" hidden style="width:100%;margin-top:10px">Set length manually</button>
@@ -1231,7 +1231,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     els.dimWid.textContent = (S.larvaWidth != null)
       ? `${S.larvaWidth.toFixed(0)} px` + (mm ? ` · ${(S.larvaWidth/S.larvaLen*mm).toFixed(3)} ${u}` : '')
       : '·';
-    els.calibNote.textContent = `scale set · path point step ${(S.larvaLen/4).toFixed(1)} px`;
+    els.calibNote.textContent = `Body size measured. Tracking samples every ${(S.larvaLen/4).toFixed(1)} px.`;
   }
   function physicalUnit(){return S.scaleConfig.unit==='um'?'µm':S.scaleConfig.unit;}
   function distanceUnit(){return S.mmPerPixel?physicalUnit():'px';}
@@ -1550,10 +1550,6 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     if(manualHere){const r=5*U;octx.fillStyle=anchorColor(manualHere);octx.strokeStyle='#fff';octx.lineWidth=1.5*U;octx.fillRect(manualHere.x-r,manualHere.y-r,r*2,r*2);octx.strokeRect(manualHere.x-r,manualHere.y-r,r*2,r*2);}
     if(S.pendingAnchor&&S.pendingAnchor.frame===S.currentFrame){const p=S.pendingAnchor,r=14*U;octx.save();octx.globalAlpha=.95;octx.lineWidth=4*U;octx.strokeStyle='rgba(0,0,0,.45)';octx.beginPath();octx.arc(p.x,p.y,r,0,Math.PI*2);octx.stroke();octx.strokeStyle='#f5c542';octx.lineWidth=2*U;octx.setLineDash([4*U,3*U]);octx.beginPath();octx.arc(p.x,p.y,r,0,Math.PI*2);octx.stroke();octx.setLineDash([]);octx.beginPath();for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]]){octx.moveTo(p.x+a*(r+3*U),p.y+b*(r+3*U));octx.lineTo(p.x+a*(r+9*U),p.y+b*(r+9*U));}octx.stroke();octx.fillStyle='#f5c542';octx.beginPath();octx.arc(p.x,p.y,2.5*U,0,Math.PI*2);octx.fill();octx.restore();}
 
-    if (S.seedPos && S.currentFrame===S.seedPos.frame && !manualHere && !S.track.length && !S.liveAnatomy) {
-      octx.strokeStyle='#2f6fb0'; octx.lineWidth=1.5*U;
-      octx.beginPath(); octx.arc(S.seedPos.x,S.seedPos.y,7*U,0,Math.PI*2); octx.stroke();
-    }
     if (centroid) {
       const r = 5*U;
       octx.strokeStyle='#c94a3a'; octx.lineWidth=2*U;
@@ -2045,7 +2041,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     cancelCameraRecording();
     if(wasCamera){S.loaded=false;S.isCamera=false;}
     resetAreaView();
-    S.landmarkMode=null;S.headSeeds=[];S.tailSeeds=[];S.proposals=[];S.provisional=[];S.unavailable=[];S.unavailableDraft=null;S.boundaryFrames={start:null,end:null};S.preparing=false;S.startedByUser=false;S.manualFallbackEnabled=false;S.tapirStats=null;S.proposalReviewIndex=0;S.reviewAdjustingFrame=null;S.reviewReturnView=null;S.multi=null;$('multiWormPanel').hidden=true;$('markUnavailableStart').textContent='Mark unavailable';$('unavailableHelp').textContent='Larva hidden? Mark the start, scrub to the end, confirm.';$('anchorReview').hidden=true;$('setupPanel').hidden=!S.loaded;renderProposals();
+    S.landmarkMode=null;S.headSeeds=[];S.tailSeeds=[];S.proposals=[];S.provisional=[];S.unavailable=[];S.unavailableDraft=null;S.boundaryFrames={start:null,end:null};S.preparing=false;S.startedByUser=false;S.manualFallbackEnabled=false;S.tapirStats=null;S.proposalReviewIndex=0;S.reviewAdjustingFrame=null;S.reviewReturnView=null;S.multi=null;$('multiWormPanel').hidden=true;$('markUnavailableStart').textContent='Mark unavailable';$('unavailableHelp').textContent='If the larva is hidden for part of the video, mark where it disappears, go to where it returns, then confirm.';$('anchorReview').hidden=true;$('setupPanel').hidden=!S.loaded;renderProposals();
     S.scaleSuggestion=null;S.mmPerPixel=S.mmPerBL=null;S.scaleConfig={preset:'none',value:0,unit:'mm',points:[],frame:null};S.scalePicking=false;S.scaleDraft=[];
     cancelTracking(); pauseVideo(); reference=null;S.verificationStats=null;S.deletedAnchors.clear();reviewList.replaceChildren();
     S.running = false;
@@ -2540,7 +2536,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       };
       S.boundaryFrames={start:await findBoundary('start'),end:await findBoundary('end')};S.proposals.sort((a,b)=>a.frame-b.frame);
       if(S.pendingCameraAnchors?.length){for(const k of S.pendingCameraAnchors)if(k.frame<S.totalFrames&&!S.keyframes.some(q=>q.frame===k.frame))S.keyframes.push({...k,origin:'manual',status:'manual'});S.keyframes.sort((a,b)=>a.frame-b.frame);S.pendingCameraAnchors=null;renderKeyframes();}
-      $('setupNote').textContent=`${S.proposals.length} proposed anchors. Only anchors you accept constrain tracking.`+(S.boundaryFrames.end===null?' The end was not identified: scrub to the last visible frame and save an anchor, or mark the trailing range unavailable.':'');
+      $('setupNote').textContent=`${S.proposals.length} suggested anchors. Only the anchors you accept are used to guide tracking.`+(S.boundaryFrames.end===null?' The end was not identified: scrub to the last visible frame and save an anchor, or mark the trailing range unavailable.':'');
       setStatus('idle','Ready. Choose Start Analysis to continue.');
     }catch(e){if(activeJob===job&&!job.cancelled){reportError(e,'Quick scan');setWorkflow('error','Quick scan needs a manual anchor on a clear frame.');$('setupNote').textContent='Automatic setup could not finish. Go to a frame where the larva is clear, place an anchor, then choose Start Analysis.';}}
     finally{if(activeJob===job&&job.clipId===S.clipId){activeJob=null;S.running=false;S.preparing=false;els.pointsCount.textContent=S.track.length;els.trackerState.textContent=S.proposals.length?'Awaiting anchor review':'Needs an anchor';$('analysisProgress').hidden=$('analysisCurtain').hidden=true;renderProposals();transport();if(S.proposals.length){setWorkflow('reviewingBoundary','Review the first and last visible anchors, then the clear interior suggestions.');showProposalReview(0);}else{setWorkflow('reviewingBoundary','No reliable proposals were found. Add anchors on the first and last visible frames.');setStatus('idle','Place an anchor where the larva first appears and where it last appears.');seekToFrame(0);}if(!S.multi){const clip=S.clipId;restoreResult(clip).then(()=>{if(clip===S.clipId&&!S.proposals.length)guideMissingBoundary();});}else{saveWormSession();renderMultiWorms();}}}
@@ -2583,7 +2579,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   }
   async function startAnalysis(range=null){if(S.running||S.preparing)throw new Error('Analysis is already in progress.');if(!boundaryReady()){setWorkflow('reviewingBoundary','Approve anchors on the first and last visible frames before analysis.');reportError(new Error('First and last visible anchors are required.'),'Anchor review');transport();return;}unlockAlert();S.startedByUser=true;S.viewProcessing=false;$('anchorReview').hidden=true;$('setupPanel').hidden=true;setWorkflow('analyzing',range?`Rechecking frames ${range.start}–${range.end} between approved anchors.`:'Tracking approved anchor intervals, then checking difficult regions.');return runVerification(range);}
   $('rescanClip').onclick=prepareClip;
-  $('markUnavailableStart').onclick=()=>{if(S.unavailableDraft===null){S.unavailableDraft=S.currentFrame;$('markUnavailableStart').textContent='Confirm unavailable end';$('unavailableHelp').textContent=`Starts at frame ${S.unavailableDraft}. Scrub to the final hidden frame, then confirm.`;return;}const start=Math.min(S.unavailableDraft,S.currentFrame),end=Math.max(S.unavailableDraft,S.currentFrame);remember('unavailable interval');S.unavailable.push({start,end});S.unavailable.sort((a,b)=>a.start-b.start);S.keyframes=S.keyframes.filter(p=>p.frame<start||p.frame>end);S.unavailableDraft=null;$('markUnavailableStart').textContent='Mark unavailable';$('unavailableHelp').textContent='Larva hidden? Mark the start, scrub to the end, confirm.';renderProposals();renderKeyframes();transport();};
+  $('markUnavailableStart').onclick=()=>{if(S.unavailableDraft===null){S.unavailableDraft=S.currentFrame;$('markUnavailableStart').textContent='Confirm unavailable end';$('unavailableHelp').textContent=`Starts at frame ${S.unavailableDraft}. Scrub to the final hidden frame, then confirm.`;return;}const start=Math.min(S.unavailableDraft,S.currentFrame),end=Math.max(S.unavailableDraft,S.currentFrame);remember('unavailable interval');S.unavailable.push({start,end});S.unavailable.sort((a,b)=>a.start-b.start);S.keyframes=S.keyframes.filter(p=>p.frame<start||p.frame>end);S.unavailableDraft=null;$('markUnavailableStart').textContent='Mark unavailable';$('unavailableHelp').textContent='If the larva is hidden for part of the video, mark where it disappears, go to where it returns, then confirm.';renderProposals();renderKeyframes();transport();};
   $('viewProcessing').onclick=()=>{S.viewProcessing=true;$('analysisCurtain').hidden=true;$('analysisProgress').hidden=false;};
   $('showProgress').onclick=()=>{S.viewProcessing=false;$('analysisCurtain').hidden=!S.running;$('analysisProgress').hidden=true;};
   

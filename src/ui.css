@@ -700,8 +700,8 @@ html.react-ui #kfList .anchor-row{white-space:nowrap;overflow:hidden;text-overfl
 }
 /* Wordmark: serif "Worm" + EZ glyph at cap height, theme coloured. */
 .wordmark{display:inline-flex;align-items:baseline;gap:.03em;white-space:nowrap;color:inherit}
-.wordmark .ez-glyph{display:inline-block;height:.74em;aspect-ratio:996/691;background:currentColor;
-  -webkit-mask:url('../lib/ez-mark.svg') center/contain no-repeat;mask:url('../lib/ez-mark.svg') center/contain no-repeat;transform:translateY(.02em)}
+.wordmark .ez-glyph{display:inline-block;height:.705em;aspect-ratio:996/691;background:currentColor;
+  -webkit-mask:url('../lib/ez-mark.svg') center/contain no-repeat;mask:url('../lib/ez-mark.svg') center/contain no-repeat;transform:translateY(.005em)}
 html.react-ui .about-heading strong{font:italic 500 30px/1 var(--serif)!important;color:var(--ink)}
 html.react-ui .about-heading strong .ez-glyph{height:.72em}
 html.react-ui .about-heading .wordmark,html.react-ui .about-heading .wordmark>span{font:italic 500 32px/1 var(--serif)!important;letter-spacing:-.01em!important;color:var(--ink)!important;text-transform:none!important}
