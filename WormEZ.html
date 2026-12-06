@@ -2494,7 +2494,12 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
           // After a failed scan window, retain the local identity search
           // radius instead of expanding it enough to reach remote reflections.
           const consecutive=f-previousFrame<=Math.ceil((S.totalFrames-1)/8)+1;
-          const p=T.choose(T.candidates(cv,image,reference,S.crop),previous,consecutive?gate:reference.length*3);
+          // The larva model leads: take the scan candidate nearest its detection (searching around it if the
+          // whole-frame scan missed). Without a model hit, fall back to the identity-gated scan.
+          const all=T.candidates(cv,image,reference,S.crop),model=await larvaModelHint(job,f);let p=null;
+          if(model){const reach=Math.max(12,(reference.length||20)*.8),near=list=>list.map(c=>[c,T.distance(c,model)]).filter(([,d])=>d<=reach).sort((a,b)=>a[1]-b[1])[0]?.[0]||null;
+            p=near(all);if(!p&&T.localCandidates)p=near(T.localCandidates(cv,image,reference,S.crop,model,reach*2));}
+          if(!p)p=T.choose(all,previous,consecutive?gate:reference.length*3);
           if(p&&!unavailable(f)){const anatomy=candidateAnatomy(cv,image,p);if(anatomy)S.proposals.push({frame:f,x:anatomy.center.x,y:anatomy.center.y,origin:'proposal',status:'proposal',anatomy});previous=p;previousFrame=f;}
         }finally{image.delete();}
         job.processed++;progress(job,'Quick scan',f);
