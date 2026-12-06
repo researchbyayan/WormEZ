@@ -1564,3 +1564,13 @@ html.ribbon-ui .rx-top .rb-disc-btn:not(:disabled):hover .rb-disc{transform:scal
 html.ribbon-ui .rx-top .rb-choice{display:flex;gap:2px}
 html.ribbon-ui .rx-top .rb-gap-note{width:210px}
 html.ribbon-ui .rx-top .rb-disc i,html.ribbon-ui .rx-top .rb-disc-btn .rb-disc i{color:inherit!important;opacity:1}
+/* v25 refined run discs: sized to the ribbon's icon row so labels line up */
+html.ribbon-ui .rx-top .rb-disc-btn{gap:6px}
+html.ribbon-ui .rx-top .rb-disc{width:22px;height:22px;font-size:8.5px;box-shadow:none;background:#1f2421;transition:transform .12s,background .12s}
+html.ribbon-ui .rx-top .rb-disc .fa-play{margin-left:1.5px}
+html.ribbon-ui .rx-top .rb-disc-btn:not(:disabled):hover .rb-disc{transform:none;background:#2e7d4f}
+html.ribbon-ui .rx-top .rb-disc-btn:disabled .rb-disc{opacity:1;background:transparent;color:#b9bdb8!important;box-shadow:inset 0 0 0 1.5px #cfd3ce}
+html.ribbon-ui .rx-top .rb-disc-btn:disabled .rb-disc i{color:#b9bdb8!important}
+html.ribbon-ui .rx-top .rb-disc-btn .rb-disc i{font-size:9px!important;width:auto!important;height:auto!important;line-height:1!important;margin:0}
+html.ribbon-ui .rx-top .rb-disc-btn .rb-disc i.fa-play{margin-left:2px}
+html.ribbon-ui .rx-top .rb-disc-btn{gap:4px}
