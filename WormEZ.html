@@ -3013,11 +3013,11 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     const gaps=S.track.length>1&&T.intervals(S.track).length>0;
     $('recoverGaps').hidden=$('connectGaps').hidden=!gaps||S.workflowPhase!=='results';
     $('recoverGaps').disabled=S.running;
-    $('connectGaps').disabled=S.running||!S.tapirStats||S.manualFallbackEnabled;
-    $('connectGaps').title=S.tapirStats?'Straight-line estimates only; verified measurements stay unchanged':'Try Recover Gaps first';
+    $('connectGaps').disabled=S.running||S.manualFallbackEnabled;
+    $('connectGaps').title='Straight-line estimates only; verified measurements stay unchanged';
   }
   $('connectGaps').onclick=()=>{
-    if(S.running||!S.tapirStats)return;
+    if(S.running)return;
     remember('connect remaining gaps');S.manualFallbackEnabled=true;recompute();renderKeyframes();showReview();saveResult();
     setStatus('idle','Remaining gaps connected as estimates. Estimates are excluded from verified totals.');
   };

@@ -1563,3 +1563,4 @@ html.ribbon-ui .rx-top .rb-disc-btn:disabled .rb-disc{opacity:.35}
 html.ribbon-ui .rx-top .rb-disc-btn:not(:disabled):hover .rb-disc{transform:scale(1.06)}
 html.ribbon-ui .rx-top .rb-choice{display:flex;gap:2px}
 html.ribbon-ui .rx-top .rb-gap-note{width:210px}
+html.ribbon-ui .rx-top .rb-disc i,html.ribbon-ui .rx-top .rb-disc-btn .rb-disc i{color:inherit!important;opacity:1}
