@@ -129,38 +129,28 @@ The window is one ground colour with surfaces on top of it.
 
 ---
 
-## 4. Layout and spacing
+## 4. Layout and spacing (1.4.0 workspace)
 
-Values are from the ChemEZ spec sheet, adapted.
+The workspace is one window with four fixed bands, top to bottom: title bar, ribbon, work row, status line.
 
 | Token | Value |
 |---|---|
-| Top bar height | 66px, horizontal padding 22px, fixed, never scrolls |
-| Sidebar width | `--sidebar-w` 160px, padding-x 12px, top padding 58px on macOS (traffic lights) |
-| Sidebar rows | 40px tall, radius 9px, gap 2px |
-| Panel gap | `--gap` 14px, everywhere, in both the side-by-side and stacked layouts |
-| Panel padding | 18px sides, 16px bottom |
-| Right gutter | 30px of body padding-right, so content clears the scrollbar |
+| Title bar | `--rx-title` 40px, centred file name, traffic lights / Windows overlay |
+| Ribbon band | `--rx-top` 174px (tabs 38px + groups 98px), fixed, never scrolls |
+| Status line | `--rx-status` 34px, fixed at the bottom |
+| Quick Tools column | `--rx-quick` 176px, left |
+| Preview column | `--rx-preview` 190px, right |
+| Brand area | 178px wide; the ribbon's left edge sits at x = 178px, aligned with Quick Tools |
+| Gap | `--gap` 14px everywhere |
 
 **Rules**
-- **Permanent video card (desktop, windows ≥ 1000px):** the video card is always **800px wide** (136px rail + 514 × 468px
-  video + 136px rail) and never resizes. Windows ≥ 1334px (e.g. maximized) put the panels beside it, taking all the remaining
-  width; narrower windows put the panels underneath in an 800px block, two per row. Margins are 20px on both sides (the
-  scrollbar overlays). The desktop window's minimum width is 1000px so the card always fits. Below 1000px (browser only)
-  the layout flows to fit.
-- **The video is never squeezed by a shrinking window.** From 1200px windows up the layout is side by side: grid `minmax(0,1fr) clamp(300px, 28vw, 380px)`. The video card on the left is
-  `position: sticky` (top 82px) and **fills the window height** (`100vh − 66px − 40px`, minimum 520px). The video area
-  takes the remaining space (no fixed 16:9; the video letterboxes inside it). The panels column on the right
-  scrolls with the page. **The right column never scrolls on its own.**
-- 940–1199px windows: the video card takes the full width (still filling the window height), and the panels go
-  underneath, two per row (`repeat(auto-fit, minmax(300px, 1fr))`), with Analysis Settings spanning both columns.
-- Below 940px: one column, the video card at 16:9, and exactly 14px between blocks. Never use negative margins.
-- No horizontal page scroll at any width from 940px up. Check 1000, 1300, 1440 and 1700px after layout changes.
-- The video controls under the video are **one dock**: the anchor review card, pointer bar, zoom bar and
-  timeline/transport sit inside the video card, separated by 1px lines. They are not separate floating cards.
-- In the transport row, the "−1 Frame / +1 Frame" labels collapse to icons at 1320px and below, so no
-  button wraps onto its own line.
-- Sidebar items stay inside the sidebar (`box-sizing: border-box; width: 100%`).
+- **Work row:** grid `var(--rx-quick) minmax(0,1fr) var(--rx-preview)`. Quick Tools, the video card and Preview start and end on the same y lines.
+- **Quick Tools and Preview are on by default** (View tab toggles, stored as `wormez.quickTools` / `wormez.previewBar`). Neither column hides on its own at any window width; the video column narrows instead.
+- **Short windows** (≤ 860px tall): the video area shrinks (`--rx-video-h: max(280px, 100vh − 404px)`) so the status line never covers Quick Tools or Preview. Width behaviour is unchanged.
+- Panels (Setup, Anchors, Head · Center · Tail, Verification, Results, Body, Batch) sit under the video as one tabbed card, one panel at a time.
+- The video controls under the video are one dock (timeline markers, scrubber, transport, frame counter), separated by 1px lines.
+- Frame counter reads `Frame N / last` with the last frame index (`totalFrames − 1`), so the final frame reads N / N.
+- No horizontal page scroll at any width from the 1000px window minimum.
 
 ---
 
@@ -265,20 +255,28 @@ It replaces the flat hairline border on the element.
 
 ---
 
-## 8. Sidebar
+## 8. Brand area and ribbon (replaces the old sidebar)
 
-- Contents: the wordmark, "Workspace" and the four stage rows (Load, Review Anchors, Analyze, Results), with
-  **Settings** at the bottom. How Analysis Works and Diagnostics were removed. Don't bring them back.
-- There is no collapse feature, and the width is fixed.
-- Wordmark (`<Wordmark />` in `App.tsx`): "Worm" in New York italic plus the EZ glyph. The glyph is `lib/ez-mark.svg`
-  (an SVG of New York italic E and Z with a clear gap: 135/1000 em) used as a CSS mask filled with `currentColor`, so it is dark in light mode and light in dark mode. It sits at 0.74em,
-  the cap height. Never type "EZ" in the serif for the wordmark; always use the glyph. Sidebar size 28px, About 32px.
-- The tagline box ("Larval Motion Analysis", 6.9px Lexend caps) is exactly the
-  same width as the wordmark (about 113px) and centred under it.
-- Active row: a soft neutral fill plus a neutral rim (with glass on). There is no pill or slider.
-- Busy stage: **the stage's icon blinks** (1.1s, opacity 1 → .25). There is no separate dot.
-- Hover preview card: radius 12px, a soft shadow and a 13/600 title. Its footnote is a small grey tag that wraps
-  to show its full text and is never cut off with "…".
+- There is **no sidebar** in 1.4.0. The wordmark and tagline sit in the brand area left of the ribbon (178px wide), vertically centred on the ribbon body.
+- Wordmark (`<Wordmark />`): "Worm" in New York italic plus the EZ glyph (`lib/ez-mark.svg`, CSS mask, `currentColor`) at height .705em, nudged `translateY(.005em)` so its baseline matches "Worm". Never type "EZ" in the serif.
+- The tagline box ("Larval Motion Analysis", Lexend caps) is the same width as the wordmark and centred under it.
+- **Ribbon outline:** the tab bar has a 14px top-left curve; the ribbon body's left edge runs down and **curves outward (14px) into a baseline that continues under the logo**, so the brand area and ribbon read as one glass panel. No closing bottom-left corner on the ribbon itself.
+- **Tabs:** File, View, Calibrate, Anchors, Analyze, Export. The ribbon follows a workflow stage only the first time per clip; otherwise it stays on the tab the user chose.
+- **Groups:** each has a label underneath and centred items. When space runs out, groups fold into a dropdown before icons shrink, and never become icon-only.
+- **Run controls (Analyze › Run):** round discs, 22px, white icon in a near-black circle (`#1f2421`), green on hover, outlined grey when disabled; label underneath, aligned with neighbouring ribbon labels. States: ▶ Start Analysis → ■ Stop + ❚❚ Pause → ■ Stop + ▶ Resume → ▶ Re-analyze.
+- **Gaps (Analyze › Gaps · N):** two choices, Recover Gaps (motion model, verified only) and Connect Gaps (straight-line estimates, excluded from verified totals), a one-line explanation, and an Apply disc. Nothing runs until Apply. Both choices are available whenever gaps exist.
+- Undo, Redo and Settings sit at the right end of the tab bar.
+
+### 8.1 Preview column
+
+- Top: the workflow stages (Load, Review Anchors, Analyze, Results) as a vertical list; the busy stage's icon blinks.
+- Below: **hover help.** Pointing at any control (ribbon, Quick Tools, panel tabs, transport) shows its name, what it is for and how to use it. Text lives in `src/controlHelp.ts`, keyed by the visible label; a control without an entry falls back to its `title`. With nothing under the cursor the card reads "Point at any control to see what it does and how to use it." Add an entry whenever you add a control.
+
+### 8.2 Status line
+
+- Always shows a sentence; never blank ("Ready." / "Load a video to begin." between steps).
+- While work runs it names the engine in plain text, no icon: Larva finder model, Dish model, Motion model or Image analysis.
+- Messages are joined with a separator, never run together.
 
 ---
 
@@ -293,7 +291,7 @@ It replaces the flat hairline border on the element.
   - The setting is stored in `userData/window-prefs.json` (`trueMaximize`) and applied before the window shows.
 - **Esc** leaves full screen, then a filled or maximized window, and restores the previous bounds.
   It does nothing else when the window is already normal.
-- Minimum window size is 940 × 700.
+- Minimum window size is 1000 × 700.
 
 ---
 
@@ -466,16 +464,15 @@ It replaces the flat hairline border on the element.
 
 ## Playback bar
 
-- Keep one compact player bar immediately below the video, never over its pixels.
-- Reuse the canonical scrubber, Play/Pause, hold-to-step frame buttons, speed selector and fullscreen action.
-- Show elapsed and total time; icon-only controls retain accessible labels and tooltips. Play/Pause is centered on the picture, with a glass-styled glyph and no surrounding circle.
-- Keep pointer, zoom and analysis actions in separate rows. Fullscreen retains the player bar and hides analysis controls.
+- One compact player bar immediately below the video, never over its pixels: time, −1 Frame, Play/Pause, +1 Frame, speed, fullscreen.
+- Icon-only controls keep accessible labels and tooltips. Fullscreen keeps the player bar and hides analysis controls.
 
-## Video workspace tool groups
+## Anchor colours
 
-- Playback order is time, previous frame, Play/Pause, next frame, icon-only speed menu, Reset clip and fullscreen. Reset and Re-analyze require explicit confirmation from their user-facing controls.
-- Editing is a separate warm-white tool group; viewing and anchors use a cool-white group. Both stay outside the picture as equal-width vertical rails in windowed and maximized layouts.
-- Undo/Redo, analysis and Pause stay together at the bottom. View tools retain their existing action owners and zoom behavior.
-- Trim, Split and Crop use an isolated preparation dialog and save separate local clips. Crop coordinates refer to source pixels; split ranges are half-open. A derived clip starts a fresh session and requires calibration review.
+- **Purple** diamond/marker: a suggestion not yet reviewed (from the larva finder model or OpenCV fallback; one output per frame).
+- **Green** (`#2e9e5b`): an approved or manual anchor.
+- Purpose-based markers (boundary, unavailable range) keep their own styles. No leftover seed circles or crosshairs.
 
-The bottom action row never wraps. Its buttons use responsive compact sizing, with horizontal scrolling only when a very narrow viewport cannot fit readable labels.
+## Sounds
+
+- The attention tone (Settings › Alerts) plays once when the first anchor scan finishes and suggestions are ready, and when analysis needs input. One setting controls both.

@@ -1,3 +1,4 @@
+import {helpFor} from './controlHelp';
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 
@@ -201,11 +202,33 @@ function QuickTools({v}:{v:View}){
 }
 
 const STAGE_ICONS=['file-video','sliders-h','chart-line','file-export'];
+function useHoverHelp(){
+  const [h,setH]=useState<{label:string;what:string;how:string}|null>(null);
+  useEffect(()=>{
+    let t:number|undefined;
+    const over=(e:MouseEvent)=>{
+      const el=(e.target as HTMLElement)?.closest?.('button,[role="tab"],[role="radio"],label,select,input[type="range"]') as HTMLElement|null;
+      if(!el||el.closest('.rx-preview')||el.closest('.settings-panel,.modal'))return;
+      const raw=(el.getAttribute('aria-label')||el.querySelector('span:not(.rb-disc):not([aria-hidden])')?.textContent||el.textContent||'').trim().split('\n')[0].replace(/\s*[■▶❚]+\s*/g,' ').trim();
+      if(!raw)return;
+      const known=helpFor(raw),title=el.getAttribute('title')||'';
+      const what=known?.[0]||(title&&title!==raw?title:''),how=known?.[1]||'';
+      if(!what)return;
+      clearTimeout(t);setH({label:raw,what,how});
+    };
+    const out=(e:MouseEvent)=>{if(!(e.relatedTarget as HTMLElement)?.closest?.('button,[role="tab"],[role="radio"],label,select,input'))t=window.setTimeout(()=>setH(null),900);};
+    document.addEventListener('mouseover',over);document.addEventListener('mouseout',out);
+    return()=>{document.removeEventListener('mouseover',over);document.removeEventListener('mouseout',out);clearTimeout(t);};
+  },[]);
+  return h;
+}
 function PreviewBar({p}:{p:ChromeProps}){
+  const h=useHoverHelp();
   return <aside className="rx-preview-inner" aria-label="Preview">
     <h3 className="rx-preview-head">Workflow</h3>
     <ol className="stage-list rx-flow">{p.stageNames.map((name,i)=><li key={name} className={(i===p.stage?'active':i<p.stage?'complete':'')+(i===p.stage&&p.busy?' busy':'')}>
       <button className="stage-trigger" type="button" aria-label={name} aria-current={i===p.stage?'step':undefined} onClick={()=>p.onStage(i)}><span className="stage-symbol" aria-hidden="true"><i className={'fas fa-'+STAGE_ICONS[i]}/></span><span className="stage-name">{name}</span></button></li>)}</ol>
+    <div className={'rx-help'+(h?' on':'')} aria-live="polite">{h?<><h4>{h.label}</h4><p>{h.what}</p>{h.how&&<p className="rx-help-how">{h.how}</p>}</>:<p className="rx-help-idle">Point at any control to see what it does and how to use it.</p>}</div>
     <div className="rx-detail-host" />
   </aside>;
 }

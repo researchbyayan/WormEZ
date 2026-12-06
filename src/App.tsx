@@ -30,6 +30,7 @@ function statusPhrase(phase:WorkflowPhase,pass?:string){
 
 
 type Theme='system'|'light'|'dark';
+try{if(localStorage.getItem('wormez.panelsDefault')!=='140'){localStorage.setItem('wormez.quickTools','on');localStorage.setItem('wormez.previewBar','on');localStorage.setItem('wormez.panelsDefault','140')}}catch{}
 function preference(key:string,fallback:string){try{return localStorage.getItem(key)||fallback}catch{return fallback}}
 function savePreference(key:string,value:string){try{localStorage.setItem(key,value)}catch{}}
 
