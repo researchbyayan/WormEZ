@@ -24,7 +24,7 @@ const IDS=['toggleHct','toggleOutline','toggleMask','fitFrame','autoZoom','pathw
   'scalePreset','scaleValue','scaleUnit','scaleMeasure','fpsIn','detectDish','confirmDish','rejectDish','undoRimPoint','markScale','selectReferenceArea','scaleValueLabel',
   'editSelectedAnchor','unavailableSelectedAnchor','deleteSelectedAnchor','selectedAnchorTitle','selectedAnchorMeta','selectedAnchorCard',
   'anchorReview','anchorReviewCount','anchorReviewText','acceptReviewAnchor','adjustReviewAnchor','unavailableReviewAnchor','previousReviewAnchor','nextReviewAnchor','finishAnchorReview','returnReviewAnchor',
-  'markUnavailableStart','rescanClip','modelActivity','resetBtn','undoBtn','redoBtn','loadBtn','cameraBtn',
+  'markUnavailableStart','rescanClip','modelActivity','resetBtn','undoBtn','redoBtn','loadBtn','cameraBtn','liveBtn',
   'runBtn','pauseBtn','recoverGaps','connectGaps','reviewNextIssue','exportXlsx','exportPdf','exportPoints','exportBodyCsv',
   'videoQueue','prevVideo','nextVideo','videoPosition','runVideoBatch','stopVideoBatch','reviewNextVideo','exportVideoBatch',
   'analysisResults','bodyAnalysisResults','frameNum','frameTotal','fileLabel','viewNote','workspaceNotice','seedHint','calibHint','kfHint'];
@@ -124,7 +124,7 @@ function TopBar({v,p}:{v:View;p:ChromeProps}){
       </div>
     </div>
     <FitCtx.Provider value={{folded}}><div ref={body} className={'ribbon rb-body'+(compact?' rb-compact':'')} role="tabpanel" aria-label={tab}>
-      {tab==='File'&&<><Group label="Open"><button type="button" className="rb rb-big" onClick={()=>click('loadBtn')}><i className="fas fa-file-video" aria-hidden="true"/><span>Load Video</span></button><button type="button" className="rb rb-big" onClick={p.onFolder}><i className="fas fa-folder-open" aria-hidden="true"/><span>Load Folder</span></button><button type="button" className="rb rb-big" onClick={()=>click('cameraBtn')}><i className="fas fa-video" aria-hidden="true"/><span>Use Camera</span></button></Group>
+      {tab==='File'&&<><Group label="Open"><button type="button" className="rb rb-big" onClick={()=>click('loadBtn')}><i className="fas fa-file-video" aria-hidden="true"/><span>Load Video</span></button><button type="button" className="rb rb-big" onClick={p.onFolder}><i className="fas fa-folder-open" aria-hidden="true"/><span>Load Folder</span></button><button type="button" className="rb rb-big" onClick={()=>click('cameraBtn')}><i className="fas fa-video" aria-hidden="true"/><span>Use Camera</span></button><button type="button" className="rb rb-big" onClick={()=>click('liveBtn')}><i className="fas fa-satellite-dish" aria-hidden="true"/><span>Live Tracking</span></button></Group>
         <Group label="Prepare Video"><EB k="trim" icon="fa-cut" label="Trim"/><EB k="split" icon="fa-columns" label="Split"/><EB k="crop" icon="fa-crop-alt" label="Crop"/><EB k="rotate" icon="fa-redo" label="Rotate"/><EB k="flip" icon="fa-arrows-alt-h" label="Flip"/></Group>
         <Group label="Clip"><Btn v={v} id="resetBtn" icon="fa-eraser" label="Reset Clip"/></Group><Group label="History"><HistoryButton v={v}/></Group>
         {!v.c.videoQueue?.hidden&&<Group label={'Folder'+(v.c.videoPosition?.text?' · '+v.c.videoPosition.text.split(' · ')[0]:'')}><Btn v={v} id="prevVideo" icon="fa-chevron-left" label="Previous Video"/><Btn v={v} id="nextVideo" icon="fa-chevron-right" label="Next Video"/><Btn v={v} id="reviewNextVideo" icon="fa-forward" label="Next to Review"/></Group>}

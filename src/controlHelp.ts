@@ -3,9 +3,11 @@
 export const CONTROL_HELP:Record<string,[string,string]>={
   'load video':['Opens one video for analysis.','Choose a video file. WormEZ scans it and suggests anchors automatically.'],
   'load folder':['Opens a folder of videos to work through in order.','Pick a folder, then use Previous and Next Video to move between clips.'],
-  'use camera':['Records a new clip from a connected camera.','Start recording, stop when done; the clip loads like any other video.'],
+  'use camera':['Records a clip from a connected camera, then opens it like any video.','Start recording, stop when done; then review suggestions and analyze as usual.'],
+  'live tracking':['Hands-off tracking from a camera over the dish.','Pick how long to run and whether to save the recording, then press Start and leave. Saved recordings are analyzed automatically; otherwise you get live results and a CSV.'],
   'previous video':['Goes to the previous clip in the loaded folder.','Your work on the current clip is saved first.'],
   'next video':['Goes to the next clip in the loaded folder.','Your work on the current clip is saved first.'],
+  'save live csv':['Saves every live-tracked position with its time.','One row per sample: time, x, y and whether the larva was found.'],
   'history':['Lists every edit made to this clip.','Click an entry to return the clip to that point.'],
   'trim':['Keeps only part of the video.','Set the start and end on the timeline, then save the edited copy.'],
   'crop':['Cuts away the edges of the frame.','Drag the box around the area to keep, then save.'],

@@ -473,6 +473,15 @@ It replaces the flat hairline border on the element.
 - **Green** (`#2e9e5b`): an approved or manual anchor.
 - Purpose-based markers (boundary, unavailable range) keep their own styles. No leftover seed circles or crosshairs.
 
+## Camera modes
+
+- **Use Camera** (File › Open): records a clip; when recording stops it opens like any video for the normal review and analysis.
+- **Live Tracking** (File › Open): hands-off. Options: *Save the recording and analyze it fully when tracking ends* (on by default) and *Stop after* (I stop it, 1–60 minutes, default 10).
+  - Tracking runs from the moment the camera opens: the larva finder model finds the larva (and finds it again after losing it), a fast local search follows it between model calls.
+  - Status shows elapsed time, distance, speed and time remaining.
+  - Saved: when time is up the clip is saved, suggestions are approved automatically and analysis runs to results; the attention tone sounds when done. If the first or last frame can't be settled, it stops in the normal review with a clear message.
+  - Not saved: a results card (duration, distance, net displacement, mean speed, samples) and Save Live CSV. Units are mm when a reference is calibrated, otherwise px.
+
 ## Sounds
 
 - The attention tone (Settings › Alerts) plays once when the first anchor scan finishes and suggestions are ready, and when analysis needs input. One setting controls both.
