@@ -1341,8 +1341,8 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   function previewFrame() {
     if (!S.loaded) return;
     const manualHere=S.keyframes.some(p=>p.frame===S.currentFrame&&p.origin==='manual');
-    const point=manualHere?null:S.track.find(p=>p.frame===S.currentFrame)
-      || (S.seedPos?.frame===S.currentFrame ? S.seedPos : null);
+    // Red crosshair = the tracked position only. Suggestions keep just their purple marker.
+    const point=manualHere?null:S.track.find(p=>p.frame===S.currentFrame)||null;
     redrawOverlay(point);
     renderSelectedAnchorCard();
   }
