@@ -48,6 +48,9 @@ jobs:
       - name: Fetch pinned Windows FFmpeg
         run: node scripts/fetch-ffmpeg-win.cjs
 
+      - name: Fetch built-in larva model
+        run: node scripts/fetch-models.cjs
+
       - name: Verify Windows H.264 fallback and playback
         run: node --test tests/windows-video-export.test.cjs tests/windows-electron-smoke.test.cjs
 

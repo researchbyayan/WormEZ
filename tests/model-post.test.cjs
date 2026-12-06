@@ -13,11 +13,19 @@ test('wormez-post ranks detections and fits the dish rim',{skip:!bin&&'wormez-po
     {op:'dish',mask:circleMask(416,416,208,208,240,240),mask_width:416,mask_height:416,width:416,height:416},
     {op:'dish',mask:'AAAA',mask_width:416,mask_height:416,width:416,height:416}
   ]);
-  assert.deepEqual(version.ops,['rank','dish']);
+  assert.deepEqual(version.ops,['rank','dish','larva','larva_load']);
   assert.equal(ranked.best.x,200,'motion prior picks the detection near the known anchor');
   assert.equal(dish.boxes.length,1);assert.ok(Math.abs(dish.boxes[0].ellipse.width-300)<2&&Math.abs(dish.boxes[0].ellipse.x-208)<1);
   assert.equal(cropped.boxes.length,0);assert.match(cropped.reason,/cropped/);
   assert.match(bad.error,/bytes/);
+});
+test('built-in larva finder runs in Rust and gives clear errors',{skip:!bin&&'wormez-post not built'},()=>{
+  const model=path.join(__dirname,'..','electron','models','larva-rfdetr-small.onnx');
+  const [badImage,noModel]=call([{op:'larva',image:'bm90IGFuIGltYWdl',model},{op:'larva_load'}]);
+  assert.match(badImage.error,/image/i);assert.match(noModel.error,/model path/);
+  const {MODELS}=require('../scripts/fetch-models.cjs');
+  assert.ok(MODELS.every(m=>/^[0-9a-f]{64}$/.test(m.sha256)&&m.url.startsWith('https://')));
+  const pkgJson=require('../electron/package.json');assert.ok(pkgJson.build.extraResources.some(r=>r.from==='models'&&r.to==='models'));
 });
 test('AI model pack pins match the requirements file and real checksums',()=>{
   const {WEIGHTS,PYTHON}=require('../electron/ai-models.cjs');

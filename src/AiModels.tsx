@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {useDialogFocus} from './useDialogFocus';
 
-/* Optional AI models: Find Larva, Petri dish detection and motion hints. The app asks once on first
+/* Optional AI models: Petri dish detection and motion hints. Find Larva is built in (Rust, no download). The app asks once on first
    launch, again whenever a feature needs them, and from Settings > AI Models. Installing downloads a
    private Python runtime and the model weights; nothing leaves the computer afterwards. */
 type Progress={step:string;stepIndex?:number;steps?:number;detail?:string;fraction?:number;error?:string};
@@ -10,7 +10,6 @@ type ModelsBridge={modelsStatus:()=>Promise<PackStatus>;installModels:()=>Promis
 const bridge=()=>(window as unknown as {wormezDesktop?:Partial<ModelsBridge>}).wormezDesktop?.modelsStatus?(window as unknown as {wormezDesktop:ModelsBridge}).wormezDesktop:null;
 const PROMPT_KEY='wormez.aiModelsPrompt';
 const FEATURES=[
-  ['fa-search-location','Find Larva','Places the first anchor on the larva for you.'],
   ['fa-circle-notch','Petri dish detection','Finds the dish rim for millimetre calibration.'],
   ['fa-route','Motion hints','Helps Recover Gaps when the larva is hard to follow.']
 ] as const;
@@ -62,8 +61,8 @@ export function AiModelsPrompt(){
     <section ref={panel} className="settings-modal ai-modal" role="dialog" aria-modal="true" aria-labelledby="aiModelsTitle">
       <header><strong id="aiModelsTitle">{done?'AI models are ready':feature?`${feature} needs the AI models`:'Turn on the AI helpers?'}</strong>{!busy&&<button type="button" className="settings-close" onClick={close} aria-label="Close"><i className="fas fa-times" aria-hidden="true" /></button>}</header>
       <div className="ai-body">
-        {done?<p className="ai-done"><i className="fas fa-check-circle" aria-hidden="true" /> Installed. {feature?`Try ${feature} again.`:'Find Larva and dish detection are now available.'}</p>:<>
-          <p>WormEZ works without them. Installing adds:</p>
+        {done?<p className="ai-done"><i className="fas fa-check-circle" aria-hidden="true" /> Installed. {feature?`Try ${feature} again.`:'Dish detection and motion hints are now available.'}</p>:<>
+          <p>WormEZ works without them, and Find Larva is already built in. Installing adds:</p>
           <FeatureList />
           {!status.supported?<p className="ai-note">AI models are not available for this computer.</p>:busy&&progress?<InstallProgress progress={progress} onCancel={cancel} />:<>
             {failed&&<p className="ai-error" role="alert"><i className="fas fa-exclamation-triangle" aria-hidden="true" /> {progress?.error}</p>}

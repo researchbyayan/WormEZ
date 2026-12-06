@@ -1,6 +1,6 @@
 [package]
 name = "model-post"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "WormEZ: post-processing for the optional AI models (larva detection ranking, Petri dish rim fitting)"
 
@@ -9,10 +9,14 @@ name = "wormez-post"
 path = "src/main.rs"
 
 [dependencies]
+base64 = "0.23.1"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
+tract-linalg = { version = "0.23.11", features = ["multithread-mm"] }
+tract-onnx = "0.23.11"
 
 [profile.release]
 opt-level = 3
-lto = true
+lto = "thin"
 strip = true

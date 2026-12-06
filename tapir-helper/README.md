@@ -1,13 +1,25 @@
-# Optional AI models
+# AI models
+
+**Find Larva is built in.** The larva finder (RF-DETR Small) ships with the app as
+`electron/models/larva-rfdetr-small.onnx` (114 MB, fetched by `scripts/fetch-models.cjs` before
+building, since it is too big for git) and runs entirely in Rust: `wormez-post` decodes the frame,
+runs the network with tract (pure-Rust ONNX inference), and ranks the detections. No Python.
+It matches the original PyTorch model on 18 test frames within 0.2 px.
+
+To re-export the ONNX after retraining: load the weights with `rfdetr.RFDETRSmall`, call
+`model.model.model.export()`, then `torch.onnx.export` at 1×3×512×512, opset 17, with outputs
+`boxes` (cxcywh, relative) and `logits`. Upload it to the `models-v1` release and update the
+checksum in `scripts/fetch-models.cjs`.
+
+## Optional: dish finder and motion hints
 
 WormEZ works without these. **Settings > AI Models** (or the prompt shown on first launch and whenever
-Find Larva, Detect Dish or Recover Gaps needs them) installs them into
+Detect Dish or Recover Gaps needs them) installs them into
 `<app data>/WormEZ/AI Models` (`~/Library/Application Support/WormEZ/AI Models` on macOS):
 
 1. a private Python 3.11 runtime (python-build-standalone, pinned by SHA-256 in `electron/ai-models.cjs`);
 2. the packages in `requirements-models.txt` (one runtime for all three models);
-3. the larva finder weights (GitHub release `models-v1`) and the TAPIR checkpoint (Hugging Face),
-   both checked by SHA-256. The dish model (`models/weights.pt`) ships inside the app.
+3. the TAPIR checkpoint (Hugging Face), checked by SHA-256. The dish model (`models/weights.pt`) ships inside the app.
 
 About 1.6 GB on disk; afterwards everything runs offline. Python only runs the networks
 (`server.py` on 127.0.0.1:8765). Everything that decides what the app shows runs in Rust,
@@ -15,7 +27,6 @@ About 1.6 GB on disk; afterwards everything runs offline. Python only runs the n
 
 | Model | Python returns | Rust does |
 |---|---|---|
-| Larva finder (RF-DETR Small) | raw boxes and confidences | ranks them by size, shape and distance from nearby anchors |
 | Dish finder (DeepLabV3+) | the 416×416 dish mask | fills holes, fits the rim ellipse, rejects cropped or irregular dishes |
 | Motion hints (TAPIR) | point tracks | (checked by the app's existing tracking code) |
 

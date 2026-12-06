@@ -1,4 +1,5 @@
-// Optional AI models (larva finder, Petri dish finder, motion hints).
+// AI models. The larva finder is built in: an ONNX model that ships with the app and runs inside the
+// Rust `wormez-post` binary (no Python). The Petri dish finder and motion hints are optional.
 // The app works without them. When the user opts in, this downloads a private Python 3.11 runtime,
 // installs the pinned packages from tapir-helper/requirements-models.txt and fetches the model weights
 // into <userData>/AI Models. Python only runs the neural networks; ranking detections and fitting the
@@ -21,10 +22,9 @@ const PYTHON={
     'win32-x64':{triple:'x86_64-pc-windows-msvc',sha256:'d43c7fd5ee3382cc92cdc4f7de18d075f9d8354565a7d47b2ca8d83ae0750e0d',size:49086960}
   }
 };
-// Model weights the pack downloads. The dish model (17 MB) ships inside the app.
+// Model weights the pack downloads. The dish model (17 MB) and the larva finder (ONNX) ship inside the app.
+const LARVA_ONNX='larva-rfdetr-small.onnx';
 const WEIGHTS=[
-  {name:'larva-rfdetr-small.pt',label:'larva finder',size:127366439,sha256:'8d686050383084cecd5e6ad37b69cf9379d197e0d0a6095faa12a0d478c688b5',
-    url:'https://github.com/researchbyayan/WormEZ/releases/download/models-v1/larva-rfdetr-small.pt'},
   {name:'tapir_checkpoint_panning.pt',label:'motion model',size:124348474,sha256:'628611c656b3bd65d4a70fbf5526b62afe82d1b085ce6044685287fb78509daa',
     url:'https://huggingface.co/google/tapnet/resolve/main/tapir_checkpoint_panning.pt'}
 ];
@@ -50,6 +50,11 @@ function createAiModels({app,send}){
   function postBinary(){
     const exe=win?'wormez-post.exe':'wormez-post';
     const c=app.isPackaged?[path.join(process.resourcesPath,'bin',exe)]:[path.join(root,'native','model-post','target','release',exe),path.join(__dirname,win?'bin-win':'bin',exe)];
+    return c.find(exists)||null;
+  }
+
+  function larvaModel(){
+    const c=app.isPackaged?[path.join(process.resourcesPath,'models',LARVA_ONNX)]:[path.join(__dirname,'models',LARVA_ONNX)];
     return c.find(exists)||null;
   }
 
@@ -99,11 +104,20 @@ function createAiModels({app,send}){
     catch(e){return {available:false,reason:e.message};}
   }
 
+  // Built-in larva finder: decode, run and rank all happen in Rust.
+  function larvaStatus(){
+    if(!larvaModel())return {available:false,reason:'The larva model is missing from this build'};
+    if(!postBinary())return {available:false,reason:'The model post-processor (wormez-post) is missing from this build'};
+    return {available:true,backend:'RF-DETR Small, built in (Rust)'};
+  }
+  // Load the larva model in the background so the first Find Larva click doesn't wait ~13 s.
+  function warmLarva(){if(larvaStatus().available)postCall({op:'larva_load',model:larvaModel()}).catch(()=>{});}
   async function larvaDetect(body){
-    const raw=await helperPost('/larva/detect',{image:body?.image});
+    const st=larvaStatus();if(!st.available)throw new Error(st.reason);
+    if(typeof body?.image!=='string'||!body.image)throw new Error('An image is required');
     const ctx=body?.context&&typeof body.context==='object'?body.context:{};
-    const ranked=await postCall({op:'rank',detections:raw.detections||[],width:raw.width||0,height:raw.height||0,context:ctx});
-    return {best:ranked.best,ambiguous:ranked.ambiguous,considered:(raw.detections||[]).length,candidates:ranked.ranked.slice(0,5),ranker:'rust'};
+    const r=await postCall({op:'larva',image:body.image,model:larvaModel(),context:ctx});
+    return {best:r.best,ambiguous:r.ambiguous,considered:r.considered,candidates:r.candidates,ranker:'rust',backend:r.backend};
   }
   async function petriDetect(body){
     const m=await helperPost('/petri/detect',{image:body?.image,raw:true});
@@ -198,6 +212,6 @@ function createAiModels({app,send}){
   async function remove(){if(job)throw new Error('Wait for the installation to finish');await stopHelper();await fsp.rm(packDir,{recursive:true,force:true});return packStatus();}
   function shutdown(){try{child?.kill();}catch{}try{post?.child.kill();}catch{}}
 
-  return {packStatus,install,cancel,remove,shutdown,ensureHelper,modelStatus,larvaDetect,petriDetect,tapirTrack,postCall,sha256File};
+  return {packStatus,install,cancel,remove,shutdown,ensureHelper,modelStatus,larvaStatus,larvaDetect,warmLarva,petriDetect,tapirTrack,postCall,sha256File};
 }
 module.exports={createAiModels,WEIGHTS,PYTHON,PACK_VERSION};
