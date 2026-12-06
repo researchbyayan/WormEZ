@@ -1265,3 +1265,231 @@ html.react-ui .controls input.num-in::placeholder{color:color-mix(in srgb,var(--
 /* Issue panel: stage on its own line, message below */
 #errorList p{margin:8px 0 0;line-height:1.4}#errorList p strong{font-weight:600}#errorList p+p{padding-top:8px;border-top:1px solid var(--rule)}
 .wz-confirm,.wz-confirm *{text-transform:none}
+
+
+/* ================= Ribbon workspace (WorkspaceChrome.tsx) =================
+   Styles below are the ribbon version's (commit 6b148f2) plus layout only. Colours, fonts and buttons reuse the
+   existing classes: .btn, .top-icon, .stage-list, .sidebar-label, .app-wordmark, .status-bar, .panel. */
+/* Ribbon */
+.ribbon{border-bottom:1px solid var(--rule);background:linear-gradient(#fff,#fafbfa)}
+html[data-theme="dark"] .ribbon{background:rgb(30,33,36)}
+.rb-tabs{display:flex;gap:2px;padding:6px 12px 0;border-bottom:1px solid var(--rule)}
+.rb-tabs button{border:0;background:transparent;padding:6px 14px 7px;font:500 12px var(--sans);color:var(--ink-soft);border-radius:8px 8px 0 0;cursor:pointer;position:relative}
+.rb-tabs button:hover{color:var(--ink);background:rgba(0,0,0,.03)}
+.rb-tabs button.sel{color:var(--accent);font-weight:600}
+.rb-tabs button.sel::after{content:'';position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--accent)}
+.rb-body{display:flex;align-items:stretch;gap:0;padding:8px 8px 4px;min-height:78px;overflow-x:auto;scrollbar-width:none}
+.rb-group{display:flex;flex-direction:column;padding:0 10px;border-right:1px solid var(--rule)}
+.rb-group:last-child{border-right:0}
+.rb-items{display:flex;align-items:center;gap:4px;flex:1}
+.rb-label{font:500 10.5px var(--sans);color:var(--ink-faint);text-align:center;padding-top:4px;white-space:nowrap}
+.rb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:58px;height:54px;padding:4px 8px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--ink);font:500 11px/1.15 var(--sans);cursor:pointer;white-space:nowrap}
+.rb i{font-size:16px;color:var(--ink-soft)}
+.rb:hover:not(:disabled){background:rgba(0,0,0,.05)}
+.rb.on{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 25%,transparent);color:var(--accent)}
+.rb.on i{color:var(--accent)}
+.rb:disabled{opacity:.4;cursor:default}
+.rb-big{min-width:70px}
+#runBtn~*{} .rb-big i{font-size:20px}
+.rb-zoom{display:flex;align-items:center;gap:6px}
+.rb-zoom input{width:120px;accent-color:var(--accent)}
+.rb-zoom output{font:500 11px var(--sans);color:var(--ink-soft);min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.rb-icon{width:28px;height:28px;border-radius:50%;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.rb-icon:hover:not(:disabled){background:rgba(0,0,0,.06)}
+.rb-field{display:flex;flex-direction:column;gap:3px;font:500 10.5px var(--sans);color:var(--ink-soft);margin-right:6px}
+.rb-field select,.rb-field input{height:28px!important;min-width:110px;border-radius:8px!important;font-size:12px!important}
+.rb-field input{width:90px;min-width:0}
+.rb-note{display:flex;flex-direction:column;justify-content:center;max-width:260px;padding:0 6px;font:12px/1.35 var(--sans);color:var(--ink-soft)}
+.rb-note b{color:var(--ink);font-weight:600}
+.rb-note small{font-size:11px}
+
+
+/* Status bar */
+.status-bar{display:flex;align-items:center;gap:12px;min-height:34px;padding:4px 14px;border-top:1px solid var(--rule);font:12px var(--sans);color:var(--ink-soft)}
+.sb-msg{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-meta{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink-faint)}
+.sb-commit{display:flex;gap:6px}
+.rb-pill{height:26px;padding:0 12px;border-radius:999px;border:1px solid var(--rule-strong);background:var(--panel);color:var(--ink);font:500 12px var(--sans);cursor:pointer}
+.rb-pill.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+html.react-ui .top-icon{width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:var(--ink-soft);cursor:pointer}
+html.react-ui .top-icon:hover{background:rgba(0,0,0,.06);color:var(--ink)}
+
+/* layout */
+html.ribbon-ui{--rx-title:40px;--rx-top:174px;--rx-status:34px;--rx-quick:176px;--rx-preview:190px}
+html.ribbon-ui :is(.app-sidebar,.app-bar,.workspace,.video-edit-tools,.video-view-tools,.analysis-controls,.workspace-notice,#selectedAnchorCard,#anchorReview,.hint-banner,#resetBtn,#fileLabel,#stage-preview){display:none!important}
+html.ribbon-ui body{padding-top:0!important}
+html.ribbon-ui .shell{width:100%!important;max-width:none!important;margin:0!important;padding:calc(var(--rx-top) + var(--gap,14px)) 14px calc(var(--rx-status) + 24px)!important}
+html.ribbon-ui .video-queue{margin:0!important;max-width:none!important}
+.rx-top{position:fixed;inset:0 0 auto 0;z-index:70;background:var(--panel);border-bottom:1px solid var(--rule)}
+.rx-title{-webkit-app-region:drag;height:var(--rx-title);display:flex;align-items:center;justify-content:center;font:500 var(--t-sm,12px) var(--sans);color:var(--ink-soft);user-select:none}
+.rx-bar{display:grid;grid-template-columns:var(--rx-quick) 1fr auto;align-items:end;gap:10px;padding-right:14px;border-bottom:1px solid var(--rule)}
+.rx-bar .rb-tabs{border-bottom:0;padding-left:0}
+.rx-brand{align-self:center;justify-items:center;padding:0 0 6px}
+.rx-brand .app-wordmark{font-size:26px}
+.rx-actions{display:flex;gap:4px;align-self:center;padding-bottom:4px}
+.top-icon:disabled{opacity:.35;cursor:default}
+.rx-row{display:grid;grid-template-columns:var(--rx-quick) minmax(0,1fr) var(--rx-preview);gap:var(--gap,14px);align-items:start}
+html[data-quick-tools="off"] .rx-row{grid-template-columns:minmax(0,1fr) var(--rx-preview)}html[data-quick-tools="off"] .rx-quick{display:none}
+html[data-preview-bar="off"] .rx-row{grid-template-columns:var(--rx-quick) minmax(0,1fr)}html[data-preview-bar="off"] .rx-preview{display:none}
+html[data-quick-tools="off"][data-preview-bar="off"] .rx-row{grid-template-columns:minmax(0,1fr)}
+.rx-quick,.rx-preview{position:sticky;top:calc(var(--rx-top) + var(--gap,14px));max-height:calc(100vh - var(--rx-top) - var(--rx-status) - 40px);overflow:auto;border:1px solid var(--rule);border-radius:var(--r-card,14px);background:var(--panel);padding:10px}
+.rx-quick .sidebar-label,.rx-preview .sidebar-label{text-align:left;margin:0 0 6px}
+.rx-quick-inner{display:flex;flex-direction:column;gap:14px}
+.qt-group{display:flex;flex-direction:column;gap:4px}
+.rx-quick .btn.qt{width:100%;justify-content:flex-start;gap:8px}
+.qt-pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}.qt-pair .btn{width:100%}
+.qt-message{border:1px solid var(--rule);border-radius:var(--r-ctl,10px);padding:9px 10px;font:var(--t-sm,12px)/1.4 var(--sans);color:var(--ink-soft)}
+.qt-message.needs{border-color:var(--accent);background:var(--accent-soft)}
+.qt-message strong{display:block;color:var(--ink);margin-bottom:3px}.qt-message p{margin:0}
+.qm-actions{display:flex;gap:6px;margin-top:8px}
+.rx-flow li{background:none}
+.rx-detail-host canvas{width:100%;margin-top:8px;border-radius:8px}
+.rx-center{min-width:0}
+.rx-center .panel.stage{display:flex;flex-direction:column;margin:0}
+.rx-center .canvas-wrap{order:1}.rx-center .player-controls{order:2}
+.rx-center .stage-header{order:3;justify-content:flex-end;border:0;padding:4px 8px 0;min-height:0}
+body:not([data-media-ready="true"]) .rx-center .stage-header{display:none}
+.rx-panels{margin-top:var(--gap,14px)}
+.rx-tabs{padding-left:0;margin-bottom:var(--gap,14px)}
+.rx-tabs button:disabled{opacity:.4;cursor:default}
+.rx-panel-body{display:grid;gap:var(--gap,14px)}
+html.ribbon-ui .rx-panel-body>[data-rx-tab]{display:none!important}
+html[data-panel-tab="setup"] .rx-panel-body>[data-rx-tab="setup"]:not([hidden]),html[data-panel-tab="anchors"] .rx-panel-body>[data-rx-tab="anchors"]:not([hidden]),html[data-panel-tab="hct"] .rx-panel-body>[data-rx-tab="hct"]:not([hidden]),html[data-panel-tab="verify"] .rx-panel-body>[data-rx-tab="verify"]:not([hidden]),html[data-panel-tab="results"] .rx-panel-body>[data-rx-tab="results"]:not([hidden]),html[data-panel-tab="body"] .rx-panel-body>[data-rx-tab="body"]:not([hidden]),html[data-panel-tab="batch"] .rx-panel-body>[data-rx-tab="batch"]:not([hidden]){display:block!important}
+html[data-panel-tab="results"] .rx-panel-body>#analysisResults:not([hidden]){display:grid!important}
+/* controls that live in the ribbon are not repeated inside the panels */
+html.ribbon-ui #scalePane :is(.num-row,.setup-actions),html.ribbon-ui #headPane>div:has(#headBtn),html.ribbon-ui #analysisResults .export,html.ribbon-ui #exportBodyCsv,html.ribbon-ui #videoQueue :is(#runVideoBatch,#stopVideoBatch,#reviewNextVideo,#exportVideoBatch),html.ribbon-ui #setupPanel .setup-actions:has(#markUnavailableStart){display:none!important}
+.rx-status{position:fixed;inset:auto 0 0 0;z-index:70;height:var(--rx-status);box-sizing:border-box;background:var(--panel);justify-content:space-between}
+html.ribbon-ui .work-scrollbar{top:calc(var(--rx-top) + 8px)!important;bottom:calc(var(--rx-status) + 8px)!important}
+@media(max-width:1199px){.rx-row{grid-template-columns:var(--rx-quick) minmax(0,1fr)}html.ribbon-ui .rx-preview{display:none}}
+html.ribbon-ui .rx-brand{display:flex!important;justify-content:center;padding:0 0 6px 14px;overflow:visible}
+html.ribbon-ui .rx-status-left,html.ribbon-ui .rx-status-left *{text-transform:none!important;letter-spacing:normal!important;font:500 12px var(--sans)!important;color:var(--ink-soft)}
+html.ribbon-ui .rx-status-left em{font-style:normal;color:var(--ink)}
+html.ribbon-ui .rx-quick .btn{width:100%;min-height:30px;height:auto;padding:5px 10px;justify-content:flex-start!important;text-align:left}
+html.ribbon-ui .rx-quick .qt-pair .btn,html.ribbon-ui .rx-quick .qm-actions .btn{width:auto;justify-content:center!important}
+html.ribbon-ui .rx-quick .qm-actions .btn{flex:1;min-width:0;padding:5px 0}
+.rx-quick-inner{gap:10px}.qt-group{gap:2px}
+
+/* v2: brand block spans the ribbon; Quick Tools copy the 1.3.8 rail look; equal heights; fixed video height */
+html.ribbon-ui{--rx-top:180px;--rx-video-h:460px}
+.rx-top{display:grid;grid-template-columns:var(--rx-quick) minmax(0,1fr);grid-template-rows:var(--rx-title) auto 1fr;grid-template-areas:"title title" "brand bar" "brand body";height:var(--rx-top);box-sizing:border-box}
+.rx-title{grid-area:title}.rx-top .rx-bar{grid-area:bar;grid-template-columns:1fr auto;border-bottom:1px solid var(--rule)}.rx-top .rb-body{grid-area:body}
+html.ribbon-ui .rx-brand{grid-area:brand;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0 10px 0 14px!important;border-right:1px solid var(--rule)}
+html.ribbon-ui .rx-brand .app-wordmark{font-size:30px}
+html.ribbon-ui .rx-brand .app-tagline{width:auto}
+/* equal heights; the video keeps its height and only its width changes */
+.rx-row{align-items:stretch}
+.rx-quick,.rx-preview{position:static;max-height:none;align-self:stretch;box-sizing:border-box}
+html.ribbon-ui .rx-center .canvas-wrap{height:var(--rx-video-h)!important;min-height:var(--rx-video-h)!important;max-height:var(--rx-video-h)!important;flex:none}
+/* Quick Tools = the 1.3.8 rails */
+.rx-quick{padding:10px;border-radius:12px;border:1px solid var(--rule);background:var(--panel)}
+.rx-quick-inner{gap:6px;height:100%}
+.qt-group{display:flex;flex-direction:column;gap:6px}
+.qt-group h3{margin:0;padding:10px 0 7px;text-align:center;font:600 12.5px var(--sans);color:var(--ink)}
+.qt-group:first-child h3{padding-top:0}
+html.ribbon-ui .rx-quick .btn.qt{width:100%;min-height:30px;height:30px;padding:0 9px;gap:7px;border-radius:999px;border:1px solid transparent;background:transparent;box-shadow:none;font:500 12px var(--sans);color:var(--ink);justify-content:flex-start!important}
+html.ribbon-ui .rx-quick .qt-overlays .btn.qt{justify-content:center!important;padding:0 10px}
+html.ribbon-ui .rx-quick .btn.qt.on{background:rgb(228,238,229);color:rgb(63,107,74);border-color:rgba(63,107,74,.25)}
+html[data-theme="dark"].ribbon-ui .rx-quick .btn.qt.on{background:rgba(63,107,74,.3);color:#cfe3d2}
+html.ribbon-ui .rx-quick .btn.qt:disabled{opacity:.4}
+.qt-pair{display:flex;justify-content:center;gap:6px;padding-top:2px}
+.qt-chev{width:28px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--ink);font-size:10px;cursor:pointer}
+.qt-chev:hover:not(:disabled){background:rgba(0,0,0,.05)}.qt-chev:disabled{opacity:.35;cursor:default}
+.rx-quick .qt-message{margin-top:auto}
+.rx-quick,.rx-preview{height:0;min-height:100%;overflow:auto}
+html.ribbon-ui{--rx-video-h:480px}
+.qt-group{gap:3px}.qt-group h3{padding:6px 0 4px}.rx-quick-inner{gap:4px}
+html.ribbon-ui .rx-quick .btn.qt{height:28px;min-height:28px}
+.qt-pair{padding-top:0}.qt-chev{height:28px}
+.rx-quick .qt-message{padding:7px 9px}.rx-quick .qm-actions{margin-top:6px}
+/* v3: side bars 5px narrower; the app's glass style on every ribbon-workspace surface (same values as 1.3.8) */
+html.ribbon-ui{--rx-quick:171px;--rx-preview:185px}
+html.ribbon-ui[data-glass="on"] :is(.rx-top,.rx-status){background:color-mix(in srgb,var(--panel) 72%,transparent);backdrop-filter:blur(28px) saturate(1.25);box-shadow:inset 0 1px rgba(255,255,255,.7),0 8px 24px rgba(61,75,42,.05)}
+html.ribbon-ui[data-glass="on"] .rx-top .ribbon{background:transparent}
+html.ribbon-ui[data-glass="on"] :is(.rx-quick,.rx-preview,.rx-center .panel.stage,.rx-panel-body>.panel,.rx-panel-body>section,.rx-panel-body .panel){border:1px solid color-mix(in srgb,var(--rule-strong) 78%,transparent);border-radius:14px;background:color-mix(in srgb,var(--panel) 74%,transparent);backdrop-filter:blur(24px) saturate(1.22);box-shadow:0 12px 34px rgba(58,70,41,.07),inset 0 1px rgba(255,255,255,.72)}
+html.ribbon-ui.desktop-app[data-glass="on"] :is(.rx-top,.rx-status){background:color-mix(in srgb,var(--panel) 58%,transparent);backdrop-filter:blur(30px) saturate(1.25)}
+html.ribbon-ui.desktop-app[data-glass="on"] :is(.rx-quick,.rx-preview,.rx-center .panel.stage,.rx-panel-body .panel){background:color-mix(in srgb,var(--panel) 66%,transparent);backdrop-filter:blur(28px) saturate(1.3)}
+@media(prefers-reduced-transparency:reduce){html.ribbon-ui[data-glass="on"] :is(.rx-top,.rx-status,.rx-quick,.rx-preview,.rx-center .panel.stage,.rx-panel-body .panel){background:var(--panel);backdrop-filter:none}}
+/* v4: centered Workflow heading, thin dividers, matching Place anchor / Find larva symbols */
+.rx-preview-head{margin:0;padding:0 0 7px;text-align:center;font:600 12.5px var(--sans);color:var(--ink)}
+.qt-group+.qt-group{border-top:1px solid var(--rule);padding-top:4px;margin-top:2px}
+.rx-quick .qt-message{border-top-color:var(--rule)}
+.rx-preview-head{border-bottom:1px solid var(--rule);margin-bottom:8px}
+.rx-quick .anchor-symbol{width:8px;height:8px;margin:0 2px}
+.rx-quick .btn.qt i{width:14px;text-align:center;font-size:13px}
+.rx-flow .stage-trigger{justify-content:center}
+.rx-quick .anchor-symbol{width:9px;height:9px;margin:0 3px 0 2px}
+/* v5: Quick Tools centered; rounded corner where the ribbon meets the wordmark; glass kept readable */
+html.ribbon-ui .rx-quick .btn.qt{justify-content:center!important}
+html.ribbon-ui .rx-brand{border-right:0}
+.rx-top .rx-bar{border-left:1px solid var(--rule);border-top:1px solid var(--rule);border-top-left-radius:14px;margin-top:2px}
+.rx-top .rb-body{border-left:1px solid var(--rule)}
+html.ribbon-ui[data-glass="on"] :is(.rx-top,.rx-status){background:color-mix(in srgb,var(--panel) 92%,transparent)!important}
+html.ribbon-ui[data-glass="on"] :is(.rx-quick,.rx-preview,.rx-center .panel.stage,.rx-panel-body .panel){background:color-mix(in srgb,var(--panel) 88%,transparent)!important}
+html.ribbon-ui .rx-title{color:var(--ink);opacity:.8}
+html.ribbon-ui .rx-status-left,html.ribbon-ui .rx-status-left *{color:var(--ink)!important}
+html.ribbon-ui :is(.lqg-lens,.lqg-glass)[data-surface="wormez-window"]{display:none!important}
+/* v6: the ribbon never scrolls; groups and buttons shrink to fit instead */
+html.ribbon-ui .rx-top .rb-body{overflow:hidden!important;scrollbar-width:none}
+html.ribbon-ui .rx-top .rb-group{flex:0 1 auto;min-width:0;padding:0 8px}
+html.ribbon-ui .rx-top .rb-items{min-width:0;gap:2px}
+html.ribbon-ui .rx-top .rb{flex:0 1 auto;min-width:44px;white-space:normal;text-align:center;padding:4px 5px}
+html.ribbon-ui .rx-top .rb span{line-height:1.1}
+html.ribbon-ui .rx-top .rb-field select,html.ribbon-ui .rx-top .rb-field input{min-width:0;width:100%}
+html.ribbon-ui .rx-top .rb-field{min-width:70px;flex:0 1 110px}
+html.ribbon-ui .rx-top .rb-label{overflow:hidden;text-overflow:ellipsis}
+/* v7: each heading sits between two thin lines; icons line up in one column */
+.qt-group+.qt-group{border-top:0;padding-top:0;margin-top:4px}
+.qt-group h3{border-bottom:1px solid var(--rule);padding:6px 0 5px;margin-bottom:3px}
+.qt-group+.qt-group h3{border-top:1px solid var(--rule)}
+html.ribbon-ui .rx-quick .qt-group:not(.qt-overlays) .btn.qt{justify-content:flex-start!important;padding-left:24px}
+html.ribbon-ui .rx-quick .btn.qt i,html.ribbon-ui .rx-quick .btn.qt .anchor-symbol{flex:none}
+html.ribbon-ui .rx-quick .btn.qt i{width:16px}
+html.ribbon-ui .rx-quick .btn.qt .anchor-symbol{margin:0 4px 0 3px}
+/* H, C, T as matching letter boxes (same shape as the H-square icon), in their marker colours */
+.rb-letter{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:3px;background:var(--ink-soft);color:var(--panel);font:800 10px/1 var(--sans)}
+.rb.hct-h .rb-letter{background:#246bff}.rb.hct-c .rb-letter{background:#df3030}.rb.hct-t .rb-letter{background:#22964b}
+.rb:disabled .rb-letter{background:var(--ink-soft)}
+/* v8: Word-style fitting. Full size when there is room; icons only, then folded groups, when there isn't. */
+html.ribbon-ui .rx-top .rb-body{overflow:visible!important}
+html.ribbon-ui .rx-top .rb-body:not(.rb-compact) .rb{white-space:nowrap;flex:none}
+html.ribbon-ui .rx-top .rb-group{flex:none}
+html.ribbon-ui .rx-top .rb-compact .rb:not(.rb-folded .rb) span{display:none}
+html.ribbon-ui .rx-top .rb-compact .rb{min-width:34px;width:34px;padding:4px}
+html.ribbon-ui .rx-top .rb-compact .rb-folded .rb{width:auto;min-width:58px}
+html.ribbon-ui .rx-top .rb-compact .rb-folded .rb span{display:inline}
+.rb-folded{position:relative}
+.rb-pop{position:absolute;top:calc(100% + 4px);left:0;z-index:80;padding:8px;border:1px solid var(--rule-strong);border-radius:12px;background:var(--panel);box-shadow:0 12px 34px rgba(58,70,41,.14)}
+.rb-pop .rb-items{display:flex;gap:4px}
+html.ribbon-ui .rx-top .rb-pop .rb{width:auto;min-width:58px;white-space:nowrap}
+html.ribbon-ui .rx-top .rb-pop .rb span{display:inline!important}
+
+/* v9: columns share top and bottom edges */
+html.ribbon-ui .rx-center .panel.stage{top:0!important;position:relative}
+
+/* v10: ribbon bottom edge — one clean line that curves up into the left border */
+html.ribbon-ui .rx-top{border-bottom:0!important;box-shadow:none!important}
+html.ribbon-ui .rx-top .rb-body{border-bottom:1px solid var(--rule);border-bottom-left-radius:14px;margin-bottom:2px}
+
+/* v11: ribbon's left edge lines up with the Quick Tools right edge; Preview matches Quick Tools */
+html.ribbon-ui{--rx-quick:164px;--rx-preview:164px}
+html.ribbon-ui .rx-top{grid-template-columns:calc(var(--rx-quick) + 14px) minmax(0,1fr)}
+
+/* v12: tabs — rounded-top tab shape restored, equal 6px inset from the box's top and left edges (8px radius nests inside the 14px corner) */
+html.ribbon-ui .rx-top .rx-bar .rb-tabs{padding:6px 0 0 6px;gap:2px}
+html.ribbon-ui .rx-top .rx-bar .rb-tabs button{margin:0;border-radius:8px 8px 0 0;padding:7px 14px 8px}
+/* Undo / Redo / Settings — same 6px inset and 8px radius as the tabs, one colour, a hairline before Settings */
+html.ribbon-ui .rx-top .rx-bar{padding-right:6px}
+html.ribbon-ui .rx-actions{align-self:stretch;align-items:center;gap:2px;padding:6px 0 0}
+html.ribbon-ui .rx-actions .top-icon{width:30px;height:30px;border-radius:8px;font-size:13px;color:var(--ink-soft);display:grid;place-items:center}
+html.ribbon-ui .rx-actions .top-icon:hover:not(:disabled){background:rgba(0,0,0,.04);color:var(--ink)}
+html.ribbon-ui .rx-actions .top-icon:last-child{margin-left:5px;position:relative}
+html.ribbon-ui .rx-actions .top-icon:last-child::before{content:'';position:absolute;left:-4px;top:8px;bottom:8px;width:1px;background:var(--rule)}
+
+/* v13: lighter Lexend (variable font) for items under headings; headings keep their weight */
+html.ribbon-ui .rx-quick .btn.qt,html.ribbon-ui .rx-quick .qt-message,
+html.ribbon-ui .rx-top .rb,html.ribbon-ui .rx-top .rb span,html.ribbon-ui .rx-top .rb-field,html.ribbon-ui .rx-top .rb-field :is(select,input,label,span),
+html.ribbon-ui .rx-preview .stage-name{font-weight:300!important}
+html.ribbon-ui .rx-preview .stage-trigger[aria-current] .stage-name,html.ribbon-ui .rx-preview .active .stage-name{font-weight:400!important}
+/* v14: Workflow — icons in one column, the block centred in the bar */
+html.ribbon-ui .rx-flow .stage-trigger{justify-content:flex-start!important;text-align:left;padding-left:var(--rx-flow-pad,25px)!important;gap:10px}
+html.ribbon-ui .rx-flow .stage-symbol{width:18px;flex:none;display:grid;place-items:center}

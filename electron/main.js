@@ -1,4 +1,6 @@
 const { app, BrowserWindow, session, shell, ipcMain, dialog, nativeTheme, screen, Menu } = require('electron');
+// Unpackaged (development) runs keep their own data folder, so they never fight the installed app over it.
+if(!app.isPackaged)app.setPath('userData',require('path').join(app.getPath('appData'),'WormEZ Dev'));
 const path = require('path');
 const fs = require('fs/promises');
 const {pathToFileURL}=require('url');
