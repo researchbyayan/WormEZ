@@ -38,3 +38,4 @@ tapir-helper/bin/
 electron/models/
 electron/ort-mac/
 electron/ort-win/
+model-sources/
