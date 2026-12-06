@@ -6,7 +6,7 @@ type Bridge={setScreensaverActive?:(active:boolean)=>void;onDismissScreensaver?:
 export const FACT_TYPE_MS=32/.75;
 export const FACT_HOLD_MS=11000;
 function bridge(){return (window as unknown as {wormezDesktop?:Bridge}).wormezDesktop}
-export function BiologyScreensaver({enabled=true,idleMs=120000}:{enabled?:boolean;idleMs?:number}){
+export function BiologyScreensaver({enabled=true,idleMs=300000}:{enabled?:boolean;idleMs?:number}){
   const [active,setActive]=useState(false),[index,setIndex]=useState(()=>Math.floor(Math.random()*biologyFacts.length)),[typed,setTyped]=useState('');
   const panel=useRef<HTMLDivElement>(null),previousFocus=useRef<HTMLElement|null>(null);
   useEffect(()=>{

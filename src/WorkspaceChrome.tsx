@@ -123,7 +123,7 @@ function TopBar({v,p}:{v:View;p:ChromeProps}){
         {!v.c.videoQueue?.hidden&&<Group label={'Folder'+(v.c.videoPosition?.text?' · '+v.c.videoPosition.text.split(' · ')[0]:'')}><Btn v={v} id="prevVideo" icon="fa-chevron-left" label="Previous Video"/><Btn v={v} id="nextVideo" icon="fa-chevron-right" label="Next Video"/><Btn v={v} id="reviewNextVideo" icon="fa-forward" label="Next to Review"/></Group>}
         {!v.c.videoQueue?.hidden&&<Group label="Batch"><Btn v={v} id="runVideoBatch" icon="fa-play" label="Run Batch"/><Btn v={v} id="stopVideoBatch" icon="fa-stop" label="Stop Batch"/></Group>}</>}
       {tab==='View'&&<><Group label="Overlays"><Btn v={v} id="toggleHct" icon="fa-dot-circle" label="H/C/T"/><Btn v={v} id="toggleOutline" icon="fa-bezier-curve" label="Outline"/><Btn v={v} id="toggleMask" icon="fa-adjust" label="Mask Preview"/></Group>
-        <Group label="Framing"><Btn v={v} id="fitFrame" icon="fa-expand" label="Fit Frame"/><Btn v={v} id="autoZoom" icon="fa-magic" label="Auto-Zoom"/><Btn v={v} id="pathwayBtn" icon="fa-route" label="Pathway"/></Group></>}
+        <Group label="Framing"><Btn v={v} id="fitFrame" icon="fa-expand" label="Fit Frame"/><Btn v={v} id="autoZoom" icon="fa-magic" label="Auto-Zoom"/><Btn v={v} id="pathwayBtn" icon="fa-route" label="Pathway"/></Group><Group label="Anchor Check"><AnchorCheck v={v}/></Group></>}
       {tab==='Calibrate'&&<><Group label="Reference">{sel('scalePreset','Reference')}{num('scaleValue',v.c.scaleValueLabel?.text||'Known size')}{sel('scaleUnit','Unit')}{sel('scaleMeasure','Measure')}</Group>
         <Group label="Petri Dish"><Btn v={v} id="detectDish" icon="fa-search" label="Detect Dish" keep="Choose Petri dish as the reference first"/><Btn v={v} id="markScale" icon="fa-circle-notch" label={v.c.markScale?.hidden?'Mark Dish Rim':v.c.markScale?.text||'Mark Dish Rim'} keep="Choose Petri dish as the reference first"/>
           <Btn v={v} id="undoRimPoint" icon="fa-undo" label="Undo Point"/><Btn v={v} id="confirmDish" icon="fa-check" label="Confirm Rim"/><Btn v={v} id="rejectDish" icon="fa-times" label="Discard"/></Group>
@@ -145,16 +145,27 @@ function TopBar({v,p}:{v:View;p:ChromeProps}){
 }
 
 /* Quick Tools: shortcuts to the most-used ribbon buttons, plus the message box ("what to do now"). */
-function QuickTools({v}:{v:View}){
-  const q=(id:string,icon:string|null,label:string)=>{const s=v.c[id];if(!s||s.hidden)return null;return <button key={id} type="button" className={'btn ghost qt'+(s.pressed&&!s.disabled?' on':'')} disabled={s.disabled} aria-pressed={s.pressed||undefined} onClick={()=>click(id)}>{icon&&<i className={'fas '+icon} aria-hidden="true"/>}<span>{label}</span></button>;};
-  const review=v.c.anchorReview&&!v.c.anchorReview.hidden,selected=v.c.selectedAnchorCard&&!v.c.selectedAnchorCard.hidden;
+/* One source for "what to do now": the Quick Tools message box and View › Anchor Check show the same thing.
+   labels=true gives ribbon-style buttons with words. */
+function anchorMessage(v:View,labels:boolean){
+  const B=(id:string,icon:string,label:string,primary=false,title=label)=>labels
+    ?<button key={id} type="button" className={'rb'+(primary?' rb-primary':'')} disabled={v.c[id]?.disabled} title={title} onClick={()=>click(id)}><i className={'fas '+icon} aria-hidden="true"/><span>{label}</span></button>
+    :<button key={id} type="button" className={'btn pill'+(primary?' primary':'')} disabled={v.c[id]?.disabled} aria-label={label} title={title} onClick={()=>click(id)}><i className={'fas '+icon} aria-hidden="true"/></button>;
+  const review=v.c.anchorReview&&!v.c.anchorReview.hidden,selected=v.c.selectedAnchorCard&&!v.c.selectedAnchorCard.hidden,frame=v.c.frameNum?.text;
   let title='',text='',actions:ReactNode=null;
-  if(v.pending){title='Pending anchor';text=v.c.pointerHint?.text||'Check the position, then save or cancel.';
-    actions=<><button type="button" className="btn primary pill" aria-label="Save Anchor" title="Save (Enter)" onClick={()=>click('pointerConfirm')}><i className="fas fa-check" aria-hidden="true"/></button><button type="button" className="btn pill" aria-label="Cancel" title="Cancel (Esc)" onClick={()=>click('pointerCancel')}><i className="fas fa-times" aria-hidden="true"/></button></>;}
-  else if(review){title=v.c.anchorReviewCount?.text||'Review suggestion';text=v.c.anchorReviewText?.text||'';
-    actions=<><button type="button" className="btn primary pill" disabled={v.c.acceptReviewAnchor?.disabled} aria-label="Correct" title="Correct" onClick={()=>click('acceptReviewAnchor')}><i className="fas fa-check" aria-hidden="true"/></button><button type="button" className="btn pill" disabled={v.c.adjustReviewAnchor?.disabled} aria-label="Fix Anchor" title="Fix Anchor" onClick={()=>click('adjustReviewAnchor')}><i className="fas fa-crosshairs" aria-hidden="true"/></button><button type="button" className="btn pill" disabled={v.c.unavailableReviewAnchor?.disabled} aria-label="Larva Unavailable" title="Larva Unavailable" onClick={()=>click('unavailableReviewAnchor')}><i className="fas fa-eye-slash" aria-hidden="true"/></button></>;}
+  if(v.pending){title='Pending Anchor';text=(frame?`Frame ${frame}. `:'')+'Save this position or cancel.';
+    actions=<>{B('pointerConfirm','fa-check','Save',true,'Save (Enter)')}{B('pointerCancel','fa-times','Cancel',false,'Cancel (Esc)')}</>;}
+  else if(review){title=v.c.anchorReviewCount?.text||'Review Suggestion';text=v.c.anchorReviewText?.text||'';
+    actions=<>{B('acceptReviewAnchor','fa-check','Correct',true)}{B('adjustReviewAnchor','fa-crosshairs','Fix')}{B('unavailableReviewAnchor','fa-eye-slash','Unavailable',false,'Larva unavailable')}</>;}
   else if(selected){title=v.c.selectedAnchorTitle?.text||'Selected Anchor';text=v.c.selectedAnchorMeta?.text||'';}
   else{text=v.hint||(v.loaded?v.c.pointerHint?.text||'':'Load a video to begin.');}
+  return {title,text,actions};
+}
+function AnchorCheck({v}:{v:View}){const {title,text,actions}=anchorMessage(v,true);
+  return <><div className={'rb-message'+(actions?' needs':'')} role="status">{title&&<strong>{title}</strong>}<p>{text||'Nothing to review.'}</p></div>{actions}</>;}
+function QuickTools({v}:{v:View}){
+  const q=(id:string,icon:string|null,label:string)=>{const s=v.c[id];if(!s||s.hidden)return null;return <button key={id} type="button" className={'btn ghost qt'+(s.pressed&&!s.disabled?' on':'')} disabled={s.disabled} aria-pressed={s.pressed||undefined} onClick={()=>click(id)}>{icon&&<i className={'fas '+icon} aria-hidden="true"/>}<span>{label}</span></button>;};
+  const {title,text,actions}=anchorMessage(v,false);
   return <nav className="rx-quick-inner" aria-label="Quick tools">
     <div className="qt-group qt-overlays"><h3>Overlays</h3>{q('toggleHct',null,'H/C/T')}{q('toggleOutline',null,'Outline')}{q('toggleMask',null,'Mask preview')}</div>
     <div className="qt-group"><h3>View</h3>{q('fitFrame','fa-expand','Fit frame')}{q('autoZoom','fa-magic','Auto-Zoom')}{q('pathwayBtn','fa-route','Pathway')}</div>

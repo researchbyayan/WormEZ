@@ -108,8 +108,8 @@ export default function App(){
   const [settingsTab,setSettingsTab]=useState<'appearance'|'alerts'|'ai'|'about'>('appearance');
   const [theme,setTheme]=useState<Theme>(()=>{const saved=preference('wormez.theme','light');/* the boot script migrates the old 'system' default to light once */return saved==='light'||saved==='dark'?saved:'system'});
   const [screensaverSeconds,setScreensaverSeconds]=useState(()=>{
-    const saved=Number(preference('wormez.screensaverSeconds','120'));
-    return [120,300,600,900,1800].includes(saved)?saved:120;
+    const saved=Number(preference('wormez.screensaverSeconds','300'));
+    return [300,600,900,1800,3600].includes(saved)?saved:300;
   });
   const [factsEnabled,setFactsEnabled]=useState(()=>preference('wormez.biologyScreensaver','on')!=='off');
   const [glass,setGlass]=useState(()=>preference('wormez.glass','on')!=='off');
@@ -174,7 +174,7 @@ export default function App(){
         setScreensaverSeconds(seconds);
         savePreference('wormez.screensaverSeconds',String(seconds));
       }}>
-        {[120,300,600,900,1800].map(seconds=><option key={seconds} value={seconds}>{seconds/60+' minutes'}</option>)}
+        {[300,600,900,1800,3600].map(seconds=><option key={seconds} value={seconds}>{seconds===3600?'1 hour':seconds/60+' minutes'}</option>)}
       </select></label></>:settingsTab==='alerts'?<><h2>Alerts</h2><label className="settings-row settings-toggle"><span><strong>Attention sound</strong><small>Play a local tone when analysis needs your input.</small></span><input type="checkbox" checked={sound} onChange={e=>setSound(e.target.checked)} /></label></>:settingsTab==='ai'?<AiModelsSection />:<AboutSection />}</div></div>
     </section></div>}
     

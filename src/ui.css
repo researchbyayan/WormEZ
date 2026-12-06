@@ -1511,3 +1511,20 @@ html.ribbon-ui :is(#prevVideo,#nextVideo,#videoPosition){display:none!important}
 .rb-history-pop li button.undone{color:var(--ink-soft);opacity:.6}
 .rb-history-pop p{margin:4px 8px;font:300 12px var(--sans);color:var(--ink-soft)}
 .rb-history-pop,.rb-history-pop *{text-transform:none!important}
+
+/* v17: View › Anchor Check — the message-box card inside the ribbon */
+html.ribbon-ui .rx-top .rb-message{width:220px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:4px 10px;margin-right:4px;border-radius:10px;background:color-mix(in srgb,var(--ink) 3%,transparent);font:300 11px/1.35 var(--sans);color:var(--ink-soft);white-space:normal}
+html.ribbon-ui .rx-top .rb-message.needs{background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--ink)}
+html.ribbon-ui .rx-top .rb-message strong{font:600 11.5px var(--sans);color:var(--ink);margin-bottom:2px}
+html.ribbon-ui .rx-top .rb-message p{margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+html.ribbon-ui .rx-top .rb.rb-primary{color:var(--accent)}html.ribbon-ui .rx-top .rb.rb-primary i{color:var(--accent)}
+html.ribbon-ui .rx-top .rb-compact .rb-message{width:160px}
+
+/* v18: −1 / +1 Frame — equal-width pills, even padding round icon + label, hover like the tabs; play is a clean circle */
+html.ribbon-ui .player-controls :is(#prevBtn,#nextBtn){min-width:104px;height:34px;padding:0 14px!important;gap:8px;justify-content:center!important;border-radius:999px!important;border:0!important;background:transparent!important;box-shadow:none!important}
+html.ribbon-ui .player-controls :is(#prevBtn,#nextBtn):hover:not(:disabled){background:rgba(0,0,0,.045)!important}
+html.ribbon-ui .player-controls :is(#prevBtn,#nextBtn):active:not(:disabled){background:var(--accent-soft)!important}
+html.ribbon-ui .player-controls :is(#prevBtn,#nextBtn):focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
+html.ribbon-ui .player-controls #playBtn{border-radius:50%!important;box-shadow:none!important;border:0!important}
+html.ribbon-ui .player-controls #playBtn:hover{background:rgba(0,0,0,.045)!important}
+html.ribbon-ui .player-controls #playBtn{margin:0 6px}

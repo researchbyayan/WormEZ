@@ -808,8 +808,8 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     if(editingText()||document.querySelector('.settings-scrim,dialog[open]'))return false;
     if(cmd==='undo'){restoreHistory(undoStack,redoStack);return true;}
     if(cmd==='redo'){restoreHistory(redoStack,undoStack);return true;}
-    if(cmd==='copy'){const k=S.keyframes.find(p=>p.frame===S.selectedAnchorFrame);if(!k)return false;anchorClipboard={x:k.x,y:k.y,frame:k.frame};setStatus('idle',`Copied anchor from frame ${k.frame+1}. Go to another frame and paste.`);return true;}
-    if(cmd==='paste'){if(!anchorClipboard||!S.loaded)return false;if(S.running&&!activeJob?.paused){setStatus('idle','Pause analysis before pasting an anchor.');return true;}const f=S.currentFrame;correctAnchor(f,anchorClipboard.x,anchorClipboard.y,'paste');S.selectedAnchorFrame=f;renderKeyframes();renderSelectedAnchorCard();redrawOverlay();setStatus('idle',`Pasted anchor on frame ${f+1}.`);return true;}
+    if(cmd==='copy'){const k=S.keyframes.find(p=>p.frame===S.selectedAnchorFrame);if(!k)return false;anchorClipboard={x:k.x,y:k.y,frame:k.frame};setStatus('idle',`Anchor from frame ${k.frame} copied. Go to another frame and paste it.`);return true;}
+    if(cmd==='paste'){if(!anchorClipboard||!S.loaded)return false;if(S.running&&!activeJob?.paused){setStatus('idle','Pause analysis before pasting an anchor.');return true;}const f=S.currentFrame;correctAnchor(f,anchorClipboard.x,anchorClipboard.y,'paste');S.selectedAnchorFrame=f;renderKeyframes();renderSelectedAnchorCard();redrawOverlay();setStatus('idle',`Anchor pasted on frame ${f}.`);return true;}
     return false;
   };
   document.addEventListener('keydown',e=>{if(window.wormezDesktop?.platform==='darwin'||!(e.ctrlKey||e.metaKey)||e.altKey||editingText())return;const key=e.key.toLowerCase(),cmd=key==='z'?(e.shiftKey?'redo':'undo'):key==='y'?'redo':key==='c'?'copy':key==='v'?'paste':null;if(cmd&&window.__wormezEdit(cmd))e.preventDefault();});
@@ -916,7 +916,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
         const cleanup=()=>{clearTimeout(timer);video.removeEventListener('durationchange',changed);};
         const changed=()=>{if(Number.isFinite(video.duration)){cleanup();resolve();}};
         video.addEventListener('durationchange',changed);video.currentTime=1e10;
-      });}catch(e){if(pendingLoad!==load)return;pendingLoad=null;pendingWorkspaceSession=null;$('analysisProgress').hidden=$('analysisCurtain').hidden=true;reportError(e,'Loading');setWorkflow('error','This video has no readable duration.');setStatus('idle','Something needs attention. See the message on the video.');return;}
+      });}catch(e){if(pendingLoad!==load)return;pendingLoad=null;pendingWorkspaceSession=null;$('analysisProgress').hidden=$('analysisCurtain').hidden=true;reportError(e,'Loading');setWorkflow('error','This video has no readable duration.');setStatus('idle','An issue needs your attention. Details are shown on the video.');return;}
     }
     if(pendingLoad!==load||S.clipId!==load.clipId||video.src!==load.source)return;pendingLoad=null;
     S.loaded = true; S.duration = video.duration;
@@ -986,7 +986,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   for(const [id,factor] of [['zoomOut',1/1.25],['zoomIn',1.25]])$(id).onclick=()=>{S.zoomScale=Math.max(1,Math.min(16,(S.zoomScale||1)*factor));S.autoZoom=false;redrawOverlay();};
   overC.addEventListener('dblclick',e=>{if(!S.loaded)return;e.preventDefault();$('autoZoom').click();});
 
-  const pointerCopy={navigate:'Select an anchor or drag to pan',pan:'Pan mode · drag the video to move the view','place-anchor':'Place anchor · click the larva, then confirm with ✓','edit-anchor':'Edit anchor · click the larva, then confirm with ✓',calibrate:'Calibration · click the two reference endpoints',landmark:'Landmark edit · click the requested body point'};
+  const pointerCopy={navigate:'Select an anchor to view its details. Drag to move the view when zoomed in.',pan:'Drag the video to move the view.','place-anchor':'Click the center of the larva to place an anchor, then save it.','edit-anchor':'Click the center of the larva to move this anchor, then save it.',calibrate:'Click both ends of the reference object.',landmark:'Click the requested body point on the larva.'};
   function syncAimCursor(){const mode=S.scalePicking?'rim':S.landmarkMode||(['place-anchor','edit-anchor'].includes(S.pointerMode)?'anchor':null),aim=$('aimCursor');els.canvasWrap.dataset.aimMode=mode||'';els.canvasWrap.classList.toggle('aiming',!!mode);aim.hidden=!mode||!overC.matches(':hover');}
   function setPointerMode(mode){
     S.pointerMode=mode;S.interactionMode=mode;
@@ -1005,7 +1005,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     if(S.running&&!activeJob?.paused)return;
     S.pendingAnchor={frame,x,y,source};S.pendingView=null;
     els.canvasWrap.classList.add('pointer-active','has-pending-anchor');
-    if(els.pointerHint)els.pointerHint.textContent=`Pending anchor · frame ${frame} · confirm with ✓ or cancel with ×`;
+    if(els.pointerHint)els.pointerHint.textContent=`Frame ${frame}. Save this position or cancel.`;
     if(els.pointerConfirm)els.pointerConfirm.disabled=false;if(els.pointerCancel)els.pointerCancel.disabled=false;
     redrawOverlay();
   }
@@ -1058,7 +1058,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       if(id!==larvaRequest||clip!==S.clipId||frame!==S.currentFrame||S.running)return;
       if(!res.best)throw new Error(res.candidates?.length?`The model's best guess (${res.candidates[0].reason}) doesn't fit this frame's nearby anchors. Place the anchor manually.`:'No larva found with enough confidence in this frame. Place the anchor manually.');
       beginPendingAnchor(frame,res.best.x,res.best.y,'model');
-      if(els.pointerHint)els.pointerHint.textContent=`Larva found (${Math.round(res.best.confidence*100)}%)${res.ambiguous?' · another likely spot exists, check it':''} · confirm with ✓ or cancel with ×`;
+      if(els.pointerHint)els.pointerHint.textContent=`Larva found with ${Math.round(res.best.confidence*100)}% confidence.${res.ambiguous?' Another possible location was also detected; check the position.':''} Save or cancel.`;
     }catch(error){if(id===larvaRequest)reportError(error,'Larva detection');}
     finally{if(id===larvaRequest){btn.innerHTML=label;btn.disabled=!S.loaded||S.running;}}
   };
@@ -1071,7 +1071,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     S.landmarkMode=null;S.scalePicking=false;S.scaleDraft=[];syncScale();
     if(S.calibrating){S.calibrating=false;els.calibHint.classList.add('hide');calibButtonLabel();}
     S.kfMode=true;setPointerMode('place-anchor');els.seedHint.classList.add('hide');
-    els.kfHint.textContent='Place anchor · click the larva center, then confirm ✓';els.kfHint.classList.remove('hide');
+    els.kfHint.textContent='Click the center of the larva to place an anchor, then save it.';els.kfHint.classList.remove('hide');
   };
   $('pointerConfirm').onclick=confirmPendingAnchor;$('pointerCancel').onclick=cancelPendingAnchor;
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(S.pendingAnchor||S.reviewAdjustingFrame!=null||S.kfMode)){e.preventDefault();cancelPendingAnchor();}else if(e.key==='Enter'&&S.pendingAnchor){e.preventDefault();confirmPendingAnchor();}});
@@ -1177,13 +1177,13 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     els.seedNote.textContent = `placed @ ${Math.round(vx)}, ${Math.round(vy)}`;
     els.trackerState.textContent = 'placed';
     els.seedHint.classList.add('hide');
-    setStatus('idle', 'Ready · select Track');
+    setStatus('idle', 'Larva selected. Choose Start Analysis when ready.');
     updateRunReady(); recompute();previewFrame();transport();
   }
   function clearSeed() {
     S.seeded=false; S.seedPos=S.lastPos=null;
     els.seedNote.textContent = 'tracker not placed'; els.trackerState.textContent = 'Not selected';
-    if (S.loaded) { els.seedHint.classList.remove('hide'); setStatus('seedwait','Click the larva to select it'); }
+    if (S.loaded) { els.seedHint.classList.remove('hide'); setStatus('seedwait','Click the larva to select it.'); }
     redrawOverlay(); updateRunReady();
   }
 
@@ -1249,7 +1249,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     $('markScale').disabled=!S.loaded||S.running||c.preset!=='petri';$('scalePreset').disabled=S.running;
     $('markScale').textContent=S.scalePicking?'Cancel rim marking':'Mark dish rim';
     $('scaleNote').textContent=S.scalePicking?`Click at least five points spread around the same rim (${S.scaleDraftFrame===S.currentFrame?S.scaleDraft.length:0} placed), then confirm the green outline.`:S.mmPerPixel?`Calibrated: ${(S.mmPerPixel/WormScale.units[c.unit]).toPrecision(5)} ${physicalUnit()}/pixel · frame ${c.frame}`:c.preset==='custom'?c.mask?`Selected area: ${c.mask.areaPixels.toLocaleString()} px². Enter its known area to calibrate.`:'Select a known shape with the rectangle, ellipse, lasso, or magic wand tool.':c.ellipse?Number(c.value)>0?'Rim confirmed, but physical calibration is unavailable. Use a complete, top-down dish rim; tilted dishes require perspective correction.':'Rim confirmed. Enter a positive known measurement to calibrate.':'Not calibrated. Enter the known dish diameter or area.';
-    if(S.scalePicking)els.pointerHint.textContent='Mark dish rim · click points around the edge, then Confirm Rim';else if(S.pointerMode==='navigate'&&!S.pendingAnchor)els.pointerHint.textContent=pointerCopy.navigate;
+    if(S.scalePicking)els.pointerHint.textContent='Click several points around the dish rim, then choose Confirm Rim.';else if(S.pointerMode==='navigate'&&!S.pendingAnchor)els.pointerHint.textContent=pointerCopy.navigate;
   }
   let dishRequest=0;
   $('scaleMeasure').onchange=()=>{dishRequest++;remember('calibration measurement');S.scaleConfig.measure=$('scaleMeasure').value;S.scaleConfig.value=0;S.scaleConfig.points=[];S.scaleConfig.ellipse=null;S.mmPerPixel=null;syncScale();recompute();};
@@ -1284,7 +1284,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   };
   $('scaleUnit').onchange=()=>{remember('scale unit');const c=S.scaleConfig,next=$('scaleUnit').value;c.value=c.value*(WormScale.units[c.unit]/WormScale.units[next])**(c.measure==='area'?2:1);c.unit=next;syncScale();updateCalibNote();recompute();};
   $('scaleValue').onchange=()=>{
-    const value=Number($('scaleValue').value);if(!Number.isFinite(value)||value<=0){syncScale();setStatus('idle','Enter a positive reference measurement.');return;}
+    const value=Number($('scaleValue').value);if(!Number.isFinite(value)||value<=0){syncScale();setStatus('idle','Enter a reference size greater than zero.');return;}
     remember('reference length');S.scaleConfig.value=value;S.mmPerPixel=S.scaleConfig.preset==='custom'?WormSelection.ratio(S.scaleConfig.mask?.areaPixels,value,WormScale.units[S.scaleConfig.unit]):S.scaleConfig.ellipse?WormPetri.ratio(S.scaleConfig.ellipse,value,S.scaleConfig.unit,S.scaleConfig.measure):WormScale.calibrate(value,S.scaleConfig.unit,S.scaleConfig.points);syncScale();updateCalibNote();recompute();
   };
   $('selectReferenceArea').onclick=async()=>{
@@ -1410,7 +1410,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     const point=S.track.find(q=>q.frame===S.currentFrame)||S.proposals.find(q=>q.frame===S.currentFrame),a=point?.anatomy;
     if(S.landmarkMode==='center'){S.landmarkMode=null;setPointerMode('navigate');correctAnchor(S.currentFrame,p.x,p.y);return;}
     if(!a||point.status==='uncertain'){setStatus('idle','Choose a frame with a reliable body outline first.');return;}
-    if(Math.min(...a.ends.map(q=>T.distance(q,p)))>a.length*.25){setStatus('idle','Click close to a body endpoint.');return;}
+    if(Math.min(...a.ends.map(q=>T.distance(q,p)))>a.length*.25){setStatus('idle','Click closer to the end of the body.');return;}
     remember('edit '+S.landmarkMode);
     if(S.landmarkMode==='head'){S.headProposal={frame:S.currentFrame,anatomy:structuredClone(a),candidate:{...p}};S.landmarkMode=null;setPointerMode('navigate');transport();redrawOverlay();return;}
     S.tailSeeds=S.tailSeeds.filter(q=>q.frame!==S.currentFrame);S.headSeeds=S.headSeeds.filter(q=>q.frame!==S.currentFrame);S.tailSeeds.push({...p,frame:S.currentFrame});S.landmarkMode=null;setPointerMode('navigate');relabelFit();
@@ -2200,7 +2200,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   playBtn.addEventListener('click',async()=>{
     if(playback){pauseVideo();return;}
     if(video.currentTime>=S.duration-.05) seekToFrame(0);
-    try {configurePlaybackSpeed();if(!clockPlayback)await video.play();playback=true;playBtn.innerHTML='<i class="fas fa-pause" aria-hidden="true"></i><span class="sr-only">Pause Ⅱ</span>';}catch(e){if(e?.name==='AbortError')return;reportError(e,'Playback');setStatus('idle','Playback stopped. See the message on the video.');}
+    try {configurePlaybackSpeed();if(!clockPlayback)await video.play();playback=true;playBtn.innerHTML='<i class="fas fa-pause" aria-hidden="true"></i><span class="sr-only">Pause Ⅱ</span>';}catch(e){if(e?.name==='AbortError')return;reportError(e,'Playback');setStatus('idle','Playback stopped. Details are shown on the video.');}
   });
   $('playbackSpeed').addEventListener('change',configurePlaybackSpeed);
   video.addEventListener('ended',pauseVideo);
@@ -2266,7 +2266,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   function selectAnchorAtFrame(frame){
     if(S.pendingAnchor||S.reviewAdjustingFrame!=null)cancelPendingAnchor(false);S.selectedAnchorFrame=frame;pauseVideo();seekToFrame(frame);setPointerMode('navigate');renderTimelineMarkers();
     const p=S.keyframes.find(k=>k.frame===frame)||S.proposals.find(k=>k.frame===frame);
-    if(p&&els.pointerHint)els.pointerHint.textContent=`Selected anchor · frame ${frame} · controls on video`;
+    if(p&&els.pointerHint)els.pointerHint.textContent=`Anchor on frame ${frame} selected.`;
     renderKeyframes();renderSelectedAnchorCard();
     const listRow=[...els.kfList.querySelectorAll('[data-anchor-frame]')].find(el=>+el.dataset.anchorFrame===frame);listRow?.scrollIntoView({block:'nearest'});
     const proposalIndex=S.proposals.findIndex(p=>p.frame===frame);if(proposalIndex>=0&&!S.keyframes.some(k=>k.frame===frame&&k.origin==='manual'))showProposalReview(proposalIndex);else $('anchorReview').hidden=true;
@@ -2288,7 +2288,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     const frame=S.selectedAnchorFrame,k=S.keyframes.find(p=>p.frame===frame&&p.origin==='manual');if(!k||S.running)return;
     pauseVideo();seekToFrame(frame);S.viewportBeforeEdit={mode:S.viewMode,zoomScale:S.zoomScale,autoZoom:S.autoZoom,panOffset:{...(S.panOffset||{})}};
     S.viewMode='full';S.zoomScale=1;S.panOffset={x:0,y:0};$('viewMode').value='full';$('zoomLevel').value=1;
-    S.reviewAdjustingFrame=frame;S.kfMode=true;els.kfHint.textContent='Fix anchor · click the actual larva center, then confirm ✓';els.kfHint.classList.remove('hide');
+    S.reviewAdjustingFrame=frame;S.kfMode=true;els.kfHint.textContent='Click the actual center of the larva, then save the corrected anchor.';els.kfHint.classList.remove('hide');
     $('selectedAnchorCard').hidden=true;setPointerMode('edit-anchor');
   }
   $('editSelectedAnchor').onclick=startSelectedAnchorEdit;
@@ -2303,15 +2303,15 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     if(S.seedPos?.frame===frame){S.seedPos=null;S.seeded=false;}
     if(wasBoundary){S.track=[];disableExports();}else S.track=S.track.map(p=>p.frame===frame?{...p,status:'uncertain',reason:'Larva unavailable'}:p);
     S.selectedAnchorFrame=null;renderProposals();renderKeyframes();renderSelectedAnchorCard();updateRunReady();transport();previewFrame();
-    if(wasBoundary){recompute();setWorkflow('reviewingBoundary','Larva unavailable at the former boundary. Select the new first or last visible frame and place an anchor.');setStatus('seedwait','Add an anchor at the new visible boundary');}
+    if(wasBoundary){recompute();setWorkflow('reviewingBoundary','Larva unavailable at the former boundary. Select the new first or last visible frame and place an anchor.');setStatus('seedwait','Place an anchor at the new first or last visible frame.');}
     else if(S.track.length)runVerification(range);
   };
   function updateReviewCard(){
     if($('anchorReview').hidden)return;
     const p=S.proposals[S.proposalReviewIndex];if(!p)return;
     const here=S.currentFrame===p.frame,accepted=S.keyframes.some(k=>k.frame===p.frame&&k.origin==='manual');
-    $('anchorReviewCount').textContent=`Anchor ${S.proposalReviewIndex+1} of ${S.proposals.length} · frame ${p.frame}`;
-    $('anchorReviewText').textContent=here?(accepted?'This anchor is accepted. Keep it or fix its position.':'Is the purple suggestion centered on the larva in this frame?'):`Viewing frame ${S.currentFrame}. Return to frame ${p.frame} before confirming this suggestion.`;
+    $('anchorReviewCount').textContent=`Suggestion ${S.proposalReviewIndex+1} of ${S.proposals.length} · Frame ${p.frame}`;
+    $('anchorReviewText').textContent=here?(accepted?'This anchor has been accepted. Keep it or adjust its position.':'Check that the suggested position (purple) is centered on the larva.'):`You are on frame ${S.currentFrame}. Return to frame ${p.frame} to review this suggestion.`;
     $('returnReviewAnchor').hidden=here;
     for(const id of ['acceptReviewAnchor','adjustReviewAnchor','unavailableReviewAnchor'])$(id).disabled=S.running||!here||video.seeking;
     $('previousReviewAnchor').disabled=S.proposalReviewIndex===0;
@@ -2325,13 +2325,13 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   function guideMissingBoundary(){
     if(!S.loaded||S.running||S.track.length||S.proposalReviewIndex<S.proposals.length)return;
     const b=visibleBounds(),frame=[b.start,b.end].find(f=>!S.keyframes.some(k=>k.frame===f&&k.origin==='manual'));
-    if(frame==null){setWorkflow('ready','Boundary anchors are ready. Scrub the recording or press Start analysis.');setStatus('idle','Anchors reviewed. Press Start analysis.');transport();return;}
+    if(frame==null){setWorkflow('ready','Boundary anchors are ready. Scrub the recording or press Start analysis.');setStatus('idle','All suggestions reviewed. Choose Start Analysis to continue.');transport();return;}
     const role=frame===b.start?'start':'end';
     setWorkflow('reviewingBoundary',`Place the missing ${role} anchor, or mark the unavailable boundary frames.`);
     $('fitFrame').click();pauseVideo();seekToFrame(frame);$('pointerPlaceAnchor').click();
-    els.kfHint.textContent=`Place the ${role} anchor · click the larva center, then confirm ✓`;
+    els.kfHint.textContent=`Click the center of the larva to place the ${role} anchor, then save it.`;
     $('setupNote').textContent=`No reliable ${role} suggestion was found. Frame ${frame} is open in the full view. Place the larva center and save, or mark an unavailable interval.`;
-    setStatus('seedwait',`Place the missing ${role} anchor at frame ${frame}`);transport();
+    setStatus('seedwait',`Place the ${role} anchor on frame ${frame}.`);transport();
   }
   function finishProposalReview(){S.proposalReviewIndex=S.proposals.length;$('anchorReview').hidden=true;$('setupPanel').hidden=false;guideMissingBoundary();transport();saveWormSession();renderMultiWorms();}
   function nextProposalReview(step=1){
@@ -2347,7 +2347,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       const item=document.createElement('div');item.className='setup-actions';
       const inspect=document.createElement('button');inspect.className='btn ghost';inspect.textContent=`Review frame ${p.frame}`;inspect.onclick=()=>{pauseVideo();seekToFrame(p.frame);els.canvasWrap.scrollIntoView({behavior:'smooth',block:'center'});};
       const use=document.createElement('button');use.className='btn';use.textContent='Approve anchor';use.onclick=()=>{correctAnchor(p.frame,p.x,p.y,'approved');renderProposals();};
-      const edit=document.createElement('button');edit.className='btn';edit.innerHTML='<i class="fas fa-pen" aria-hidden="true"></i> Edit';edit.onclick=()=>{S.selectedAnchorFrame=p.frame;seekToFrame(p.frame);els.canvasWrap.scrollIntoView({behavior:'smooth',block:'center'});S.reviewAdjustingFrame=p.frame;S.kfMode=true;S.viewportBeforeEdit={mode:S.viewMode,zoomScale:S.zoomScale,autoZoom:S.autoZoom,panOffset:{...(S.panOffset||{})}};S.viewMode='full';S.zoomScale=1;S.panOffset={x:0,y:0};$('viewMode').value='full';$('zoomLevel').value=1;setPointerMode('edit-anchor');els.kfHint.textContent='Edit anchor · click the actual larva center, then confirm ✓';els.kfHint.classList.remove('hide');};
+      const edit=document.createElement('button');edit.className='btn';edit.innerHTML='<i class="fas fa-pen" aria-hidden="true"></i> Edit';edit.onclick=()=>{S.selectedAnchorFrame=p.frame;seekToFrame(p.frame);els.canvasWrap.scrollIntoView({behavior:'smooth',block:'center'});S.reviewAdjustingFrame=p.frame;S.kfMode=true;S.viewportBeforeEdit={mode:S.viewMode,zoomScale:S.zoomScale,autoZoom:S.autoZoom,panOffset:{...(S.panOffset||{})}};S.viewMode='full';S.zoomScale=1;S.panOffset={x:0,y:0};$('viewMode').value='full';$('zoomLevel').value=1;setPointerMode('edit-anchor');els.kfHint.textContent='Click the actual center of the larva, then save the corrected anchor.';els.kfHint.classList.remove('hide');};
       const reject=document.createElement('button');reject.className='btn ghost';reject.textContent='Discard';reject.onclick=()=>{S.proposals=S.proposals.filter(q=>q!==p);renderProposals();previewFrame();};
       item.append(inspect,use,edit,reject);list.append(item);
     }
@@ -2363,7 +2363,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     const p=S.proposals[S.proposalReviewIndex];if(!p||S.currentFrame!==p.frame)return;
     S.reviewAdjustingFrame=p.frame;S.reviewReturnView={mode:S.viewMode,zoomScale:S.zoomScale,autoZoom:S.autoZoom,panOffset:{...(S.panOffset||{x:0,y:0})}};
     S.viewMode='full';S.zoomScale=1;S.panOffset={x:0,y:0};S.autoZoom=true;$('viewMode').value='full';$('zoomLevel').value=1;$('zoomReadout').textContent='100%';
-    $('anchorReview').hidden=true;S.kfMode=true;setPointerMode('edit-anchor');els.kfHint.textContent='Edit anchor · click the actual larva center, then confirm ✓';els.kfHint.classList.remove('hide');redrawOverlay();
+    $('anchorReview').hidden=true;S.kfMode=true;setPointerMode('edit-anchor');els.kfHint.textContent='Click the actual center of the larva, then save the corrected anchor.';els.kfHint.classList.remove('hide');redrawOverlay();
   };
   $('unavailableReviewAnchor').onclick=()=>{const p=S.proposals[S.proposalReviewIndex];if(!p||S.currentFrame!==p.frame)return;remember('unavailable proposal frame');S.unavailable.push({start:p.frame,end:p.frame});S.keyframes=S.keyframes.filter(k=>k.frame!==p.frame);renderProposals();nextProposalReview();};
   $('returnReviewAnchor').onclick=()=>showProposalReview(S.proposalReviewIndex);
@@ -2533,7 +2533,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       S.boundaryFrames={start:await findBoundary('start'),end:await findBoundary('end')};S.proposals.sort((a,b)=>a.frame-b.frame);
       if(S.pendingCameraAnchors?.length){for(const k of S.pendingCameraAnchors)if(k.frame<S.totalFrames&&!S.keyframes.some(q=>q.frame===k.frame))S.keyframes.push({...k,origin:'manual',status:'manual'});S.keyframes.sort((a,b)=>a.frame-b.frame);S.pendingCameraAnchors=null;renderKeyframes();}
       $('setupNote').textContent=`${S.proposals.length} proposed anchors. Only anchors you accept constrain tracking.`+(S.boundaryFrames.end===null?' The end was not identified: scrub to the last visible frame and save an anchor, or mark the trailing range unavailable.':'');
-      setStatus('idle','Ready. Press Start analysis.');
+      setStatus('idle','Ready. Choose Start Analysis to continue.');
     }catch(e){if(activeJob===job&&!job.cancelled){reportError(e,'Quick scan');setWorkflow('error','Quick scan needs a manual anchor on a clear frame.');$('setupNote').textContent='Automatic setup needs help. Scrub to a clear frame and add an anchor, then press Start analysis.';}}
     finally{if(activeJob===job&&job.clipId===S.clipId){activeJob=null;S.running=false;S.preparing=false;els.pointsCount.textContent=S.track.length;els.trackerState.textContent=S.proposals.length?'Awaiting anchor review':'Needs an anchor';$('analysisProgress').hidden=$('analysisCurtain').hidden=true;renderProposals();transport();if(S.proposals.length){setWorkflow('reviewingBoundary','Review the first and last visible anchors, then the clear interior suggestions.');showProposalReview(0);}else{setWorkflow('reviewingBoundary','No reliable proposals were found. Add anchors on the first and last visible frames.');setStatus('idle','Place an anchor where the larva first appears and where it last appears.');seekToFrame(0);}if(!S.multi){const clip=S.clipId;restoreResult(clip).then(()=>{if(clip===S.clipId&&!S.proposals.length)guideMissingBoundary();});}else{saveWormSession();renderMultiWorms();}}}
   }
@@ -2566,7 +2566,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     els.fpsIn.value=S.fps;for(const [id,k,factor]of [['smooth','smoothWin',1],['statThresh','statThresh',100],['turnThresh','turnThresh',1],['maxStep','maxStepBL',100]])$(id).value=S[k]*factor;els.smoothVal.textContent=S.smoothWin;els.statVal.textContent=S.statThresh.toFixed(2);els.turnVal.textContent=S.turnThresh;els.maxStepVal.textContent=S.maxStepBL.toFixed(2);syncScale();updateCalibNote();
     S.track=r.track;S.keyframes=r.keyframes;S.unavailable=r.unavailable||[];restoreFitMetadata(r.fitMeta);S.analysisResult=r.analysisResult||null;S.workspaceStage=r.analysisResult?'results':'analyze';S.manualFallbackEnabled=!!r.manualFallbackEnabled;S.tapirStats=r.tapirStats||null;S.proposalReviewIndex=S.proposals.length;$('anchorReview').hidden=true;setWorkflow('results','Restored saved analysis from '+new Date(r.saved).toLocaleString()+'. Re-analyze to run it again.');
     recompute();showReview();renderKeyframes();renderProposals();const ok=S.track.length>1;els.exportXlsx.disabled=els.exportPdf.disabled=els.exportPoints.disabled=!ok;
-    els.pointsCount.textContent=S.track.length;els.trackerState.textContent=`${Math.round((S.metrics?.coverage||0)*100)}% accepted`;els.runBtn.textContent='Re-analyze';setStatus('idle','Saved results restored');transport();previewFrame();}catch(e){console.warn('Result restore failed',e);}}
+    els.pointsCount.textContent=S.track.length;els.trackerState.textContent=`${Math.round((S.metrics?.coverage||0)*100)}% accepted`;els.runBtn.textContent='Re-analyze';setStatus('idle','Saved results restored.');transport();previewFrame();}catch(e){console.warn('Result restore failed',e);}}
   function reanalysisRange(frame){
     const anchors=S.keyframes.filter(p=>p.origin==='manual'&&!unavailable(p.frame)).sort((a,b)=>a.frame-b.frame);
     const before=anchors.filter(p=>p.frame<frame).at(-1),after=anchors.find(p=>p.frame>frame),at=anchors.find(p=>p.frame===frame);
@@ -2984,7 +2984,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   $('connectGaps').onclick=()=>{
     if(S.running||!S.tapirStats)return;
     remember('connect remaining gaps');S.manualFallbackEnabled=true;recompute();renderKeyframes();showReview();saveResult();
-    setStatus('idle','Remaining eligible gaps connected as estimates, excluded from verified totals');
+    setStatus('idle','Remaining gaps connected as estimates. Estimates are excluded from verified totals.');
   };
   $('recoverGaps').onclick=async()=>{
     if(S.running||!S.track.length)return;
@@ -3017,7 +3017,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     for(const r of ranges) {
       const reason=S.track.some(p=>p.frame>=r.start&&p.frame<=r.end&&p.modelHint)?'A model suggested a location, but movement remains unverified.':S.track.find(p=>p.frame===r.start)?.reason||'The body center could not be verified.';
       const b=document.createElement('button');b.className='btn ghost';b.textContent=`Review frames ${r.start}–${r.end}`;b.title=friendlyIssue(reason,'Analysis')||'';
-      b.onclick=()=>{pauseVideo();seekToFrame(r.start);S.kfMode=true;setPointerMode('place-anchor');els.kfHint.textContent='Place anchor · click the larva center, then confirm ✓';els.kfHint.classList.remove('hide');reportError(reason,'Tracking review',false);};reviewList.appendChild(b);
+      b.onclick=()=>{pauseVideo();seekToFrame(r.start);S.kfMode=true;setPointerMode('place-anchor');els.kfHint.textContent='Click the center of the larva to place an anchor, then save it.';els.kfHint.classList.remove('hide');reportError(reason,'Tracking review',false);};reviewList.appendChild(b);
     }
   }
   function editRange(frame) {
@@ -3037,7 +3037,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     renderKeyframes();renderTimelineMarkers();
     if(S.reviewAdjustingFrame===frame){
       const wasProposalReview=!!S.reviewReturnView;
-      S.reviewAdjustingFrame=null;S.kfMode=false;els.kfHint.textContent='Click the worm to place an anchor';els.kfHint.classList.add('hide');
+      S.reviewAdjustingFrame=null;S.kfMode=false;els.kfHint.textContent='Click the larva to place an anchor.';els.kfHint.classList.add('hide');
       restoreEditViewport();
       setPointerMode('navigate');S.selectedAnchorFrame=frame;
       if(wasProposalReview)queueMicrotask(()=>nextProposalReview());else renderSelectedAnchorCard();
@@ -3175,7 +3175,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       captureFit(true);S.workspaceStage='fit';setStatus('idle',T.intervals(S.track).length?'Checks complete · review uncertain intervals':'Analysis complete · targeted checks');setWorkflow('results',T.intervals(S.track).length?'Analysis finished with intervals that need review.':'Analysis complete. Single-pass tracking and targeted reverse checks are identified in the evidence export.');saveResult();els.runBtn.textContent='Re-analyze';
     } catch(e) {
       if(activeJob===job&&!job.cancelled&&!(e instanceof T.Cancelled)){
-        reportError(e,job.pass);inputAlert();setStatus('idle','Something needs attention. See the message on the video.');setWorkflow('error',e.message);
+        reportError(e,job.pass);inputAlert();setStatus('idle','An issue needs your attention. Details are shown on the video.');setWorkflow('error',e.message);
         els.trackerState.textContent=S.seeded?'needs correction':'needs selection';
       }
       job.cancel();
@@ -3196,7 +3196,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   }
   function stopAnalysis(){
     if(!S.running&&!activeJob)return;
-    if(S.multi)S.multi.batchRunning=false;cancelTracking();$('setupPanel').hidden=false;transport();recompute();showReview();renderKeyframes();const ok=S.track.length>1;els.exportXlsx.disabled=els.exportPdf.disabled=els.exportPoints.disabled=!ok;setWorkflow(S.track.length?'results':'ready','Stopped. Completed points are preserved; unresolved frames remain gaps.');showReview();setStatus('idle','Stopped. Partial results are not verified.');renderMultiWorms();
+    if(S.multi)S.multi.batchRunning=false;cancelTracking();$('setupPanel').hidden=false;transport();recompute();showReview();renderKeyframes();const ok=S.track.length>1;els.exportXlsx.disabled=els.exportPdf.disabled=els.exportPoints.disabled=!ok;setWorkflow(S.track.length?'results':'ready','Stopped. Completed points are preserved; unresolved frames remain gaps.');showReview();setStatus('idle','Analysis stopped. Partial results have not been verified.');renderMultiWorms();
   }
   els.runBtn.addEventListener('click',async()=>{
     if(!S.running&&S.track.length&&!await askConfirm('Analyze again?','WormEZ will re-run the analysis from your approved anchors and replace the current results.','Analyze again'))return;
@@ -3216,7 +3216,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       setStatus('idle','Saved '+filename);
-    } catch (e) { reportError(e,'Export');setStatus('idle','The file was not saved. See the message on the video.'); }
+    } catch (e) { reportError(e,'Export');setStatus('idle','The file could not be saved. Details are shown on the video.'); }
   }
   const baseName = () => (S.fileName.replace(/\.[^.]+$/,'') || 'track')+(S.multi?`_worm_${S.multi.activeId}`:'');
   function physicalFields(p,previous,step,cumulative){
@@ -3462,11 +3462,11 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
  get areaDiagnostics(){return{scans:areaView.scans,samples:areaView.samples.length,pending:areaView.scanning};}, refreshReview:showReview, buildSeries, buildXlsxBlob, buildPdfBlob, buildCharts, recompute, state:S, runVerification, correctAnchor, deleteAnchor, doReset, runtime, get job(){return activeJob;},get workerPool(){return{threads:passWorkers.pool.length,states:passWorkers.pool.reduce((n,w)=>n+w.active,0),pending:passWorkers.pool.reduce((n,w)=>n+w.pending.size,0)}} };
 
   els.exportXlsx.addEventListener('click', async () => {
-    try { setStatus('recording','Building the Excel file…'); const blob=await buildXlsxBlob(); await save(baseName()+'_wormez.xlsx', blob);setStatus('idle','Excel exported'); }
+    try { setStatus('recording','Preparing Excel workbook…'); const blob=await buildXlsxBlob(); await save(baseName()+'_wormez.xlsx', blob);setStatus('idle','Excel workbook exported.'); }
     catch(e){ reportError(e,'Export');setStatus('idle', e.message==='lib-missing' ? 'Excel library did not load' : 'Excel export failed'); }
   });
   els.exportPdf.addEventListener('click', async () => {
-    try { setStatus('recording','Building the PDF…'); const blob=buildPdfBlob(); await save(baseName()+'_wormez.pdf', blob);setStatus('idle','PDF exported'); }
+    try { setStatus('recording','Preparing PDF report…'); const blob=buildPdfBlob(); await save(baseName()+'_wormez.pdf', blob);setStatus('idle','PDF report exported.'); }
     catch(e){ reportError(e,'Export');setStatus('idle', e.message==='lib-missing' ? 'PDF library did not load' : 'PDF export failed'); }
   });
 
