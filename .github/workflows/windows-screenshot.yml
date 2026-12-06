@@ -1,0 +1,60 @@
+name: Windows screenshot
+
+# Installs a published Windows release on a GitHub-hosted Windows machine, opens WormEZ and saves a
+# screenshot as an artifact. Runs when this file changes, or by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to install
+        default: v1.3.7
+  push:
+    branches: [work-1.3.2]
+    paths: [.github/workflows/windows-screenshot.yml]
+
+jobs:
+  screenshot:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ github.event.inputs.tag || 'v1.3.7' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download installer
+        shell: pwsh
+        run: |
+          # The release build may still be running: wait for the installer to be published.
+          for ($i = 0; $i -lt 50; $i++) {
+            gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern "*-win-x64.exe" --dir dl 2>$null
+            if (Test-Path dl\*.exe) { break }
+            Start-Sleep -Seconds 30
+          }
+          if (-not (Test-Path dl\*.exe)) { throw "Installer for $env:TAG not found" }
+          Get-ChildItem dl
+
+      - name: Install silently
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem dl\*.exe)[0].FullName
+          Start-Process $exe -ArgumentList '/S' -Wait
+          Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter WormEZ.exe | Select-Object -First 1 FullName
+
+      - name: Launch and screenshot
+        shell: pwsh
+        run: |
+          $app = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter WormEZ.exe | Select-Object -First 1).FullName
+          Start-Process $app
+          Start-Sleep -Seconds 25
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $bmp.Save("shots\wormez-windows-$env:TAG.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          Get-Process WormEZ -ErrorAction SilentlyContinue | Select-Object Id, MainWindowTitle
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-screenshot
+          path: shots/*.png
