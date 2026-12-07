@@ -1,6 +1,6 @@
 {
   "name": "wormez",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Offline larval movement analysis desktop application",
   "main": "main.js",
   "scripts": {

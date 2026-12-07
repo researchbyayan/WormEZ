@@ -63,6 +63,18 @@ jobs:
         working-directory: electron
         run: npx electron-builder --win nsis --x64 --publish never
 
+      - name: Install the built installer silently
+        shell: pwsh
+        run: |
+          $installer = "dist-electron/WormEZ-${{ steps.release-version.outputs.version }}-win-x64.exe"
+          Start-Process -FilePath $installer -ArgumentList '/S' -Wait
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\WormEZ\WormEZ.exe'
+          if (-not (Test-Path $exe)) { Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Recurse -Filter WormEZ.exe | Select-Object -First 3 | Format-List FullName; throw "WormEZ.exe not installed at $exe" }
+          "WORMEZ_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Test installed app (AI models, Live Tracking, hands-off analysis)
+        run: node --test tests/packaged-live-tracking.test.cjs
+
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
