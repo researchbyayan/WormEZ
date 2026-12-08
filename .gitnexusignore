@@ -1,0 +1,11 @@
+# GitNexus: skip built/minified output, vendored libraries and model files
+dist-ui/
+dist-electron/
+lib/
+electron/ort-mac/
+electron/ort-win/
+electron/models/
+model-sources/
+tests/fixtures/
+!gitnexus-src/
+!gitnexus-src/**

@@ -39,3 +39,6 @@ electron/models/
 electron/ort-mac/
 electron/ort-win/
 model-sources/
+
+# GitNexus: generated mirror of WormEZ.html inline script (scripts/gitnexus-index.cjs)
+gitnexus-src/
