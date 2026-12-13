@@ -886,10 +886,12 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     stopCameraStream();$('cameraPanel').hidden=true;$('cameraPanel').classList.remove('recording');
     if(session?.id)Promise.resolve(session.write).catch(()=>{}).then(()=>window.wormezDesktop.cancelCapture(session.id)).catch(e=>reportError(e,'Cancel recording'));
   }
+  // The camera has no file: show its mode as the title and clear the previous clip's timeline and frame counter.
+  function clearSourceDisplay(label){els.fileLabel.textContent='';const sp=document.createElement('span');if(!label)sp.className='empty';sp.textContent=label||'No clip loaded';els.fileLabel.appendChild(sp);renderTimelineMarkers();els.scrubber.value=0;els.frameNum.textContent=0;els.frameTotal.textContent=0;updatePlaybackTime();for(const id of ['analysisResults','displacementResult','bodyAnalysisResults'])if($(id))$(id).hidden=true;window.__wormez?.machine?.refresh();}
   function supportedRecordingType(){return ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>window.MediaRecorder?.isTypeSupported(t))||'';}
   async function openCamera(mode=S.cameraMode||'record'){
     if(!canReplaceSource())return;S.cameraMode=mode;S.autoPipeline=false;S.liveSession=null;
-    doReset();S.clipId++;S.jobId++;S.loaded=false;S.isCamera=true;S.fileName='';S.duration=0;S.totalFrames=0;S.currentFrame=0;
+    doReset();S.clipId++;S.jobId++;S.loaded=false;S.isCamera=true;S.fileName='';S.duration=0;S.totalFrames=0;S.currentFrame=0;undoStack.length=redoStack.length=0;historyButtons();clearSourceDisplay(mode==='live'?'Live tracking':'Camera');
     const owner=sourceIntent.begin();setWorkflow('cameraPreview','Choose a camera and begin recording.');
     let stream;
     try{
@@ -916,7 +918,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     $('liveResults').hidden=false;$('liveResults').innerHTML=r.pts.length?`<dl><dt>Duration</dt><dd>${Math.floor(r.secs/60)}:${String(Math.round(r.secs%60)).padStart(2,'0')}</dd><dt>Distance travelled</dt><dd>${f(r.dist)} ${r.unit}</dd><dt>Net displacement</dt><dd>${f(r.net)} ${r.unit}</dd><dt>Mean speed</dt><dd>${f(r.speed,2)} ${r.unit}/s</dd><dt>Samples</dt><dd>${r.pts.length}${r.lost?` (${r.lost} lost)`:''}</dd></dl>${r.unit==='px'?'<p class="help">Calibrate a reference before tracking to report millimetres.</p>':''}`:'<p>The larva was not found during tracking.</p>';
     $('cameraStatus').textContent='Live tracking finished. Results are from the live feed and were not saved as a video.';setWorkflow('cameraPreview','Live tracking finished.');setStatus('idle','Live tracking finished. Save the CSV or close.');unlockAlert();inputAlert(true);}
   $('liveCsv').onclick=()=>{const rows=['time_s,x_px,y_px,status'],t0=S.provisional[0]?.t||0;for(const p of S.provisional)rows.push(`${((p.t-t0)/1000).toFixed(3)},${p.x.toFixed(2)},${p.y.toFixed(2)},${p.status==='uncertain'?'lost':'tracked'}`);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download=`wormez-live-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
-  $('closeCamera').onclick=()=>{S.autoPipeline=false;doReset();S.loaded=false;S.isCamera=false;els.emptyState.classList.remove('hide');fctx.clearRect(0,0,frameC.width,frameC.height);octx.clearRect(0,0,overC.width,overC.height);transport();setWorkflow('idle','Load a recording or connect a camera to begin.');};
+  $('closeCamera').onclick=()=>{S.autoPipeline=false;doReset();S.loaded=false;S.isCamera=false;S.fileName='';clearSourceDisplay();els.emptyState.classList.remove('hide');fctx.clearRect(0,0,frameC.width,frameC.height);octx.clearRect(0,0,overC.width,overC.height);transport();setWorkflow('idle','Load a recording or connect a camera to begin.');};
   // Live tracking on the camera feed. Runs from the moment the camera opens. The larva finder model finds the larva
   // (and finds it again after losing it); between model calls a fast local search follows it from sample to sample.
   // Preview samples show where the larva is; the path and readout restart when recording starts.
