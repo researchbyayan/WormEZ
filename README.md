@@ -2,13 +2,23 @@
 
 <h1 align="center">WormEZ</h1>
 
-<p align="center"><b>Larval Movement Tracking From Video. Offline, on Your Own Computer.</b></p>
+<p align="center"><b>Larval Movement Tracking from Video.</b></p>
 
 <p align="center">
   <a href="https://github.com/researchbyayan/WormEZ/releases/latest">Download</a> &nbsp;·&nbsp;
   <a href="#what-it-does">Features</a> &nbsp;·&nbsp;
   <a href="#workflow">Get Started</a> &nbsp;·&nbsp;
   <a href="docs/DEV-NOTES.md">Dev Notes</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="https://img.shields.io/github/v/release/researchbyayan/WormEZ?label=release&color=0071e3" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-0071e3" alt="Platforms: macOS, Windows">
+  <a href="https://github.com/researchbyayan/WormEZ/actions/workflows/windows-release.yml"><img src="https://img.shields.io/github/actions/workflow/status/researchbyayan/WormEZ/windows-release.yml?label=build" alt="Build status"></a>
+  <br>
+  <img src="https://img.shields.io/badge/opencv.js-bundled-5c3ee8?logo=opencv&logoColor=white" alt="OpenCV.js bundled">
+  <img src="https://img.shields.io/badge/electron-31-47848f?logo=electron&logoColor=white" alt="Electron 31">
+  <img src="https://img.shields.io/badge/node-20%2B-5fa04e?logo=nodedotjs&logoColor=white" alt="Node 20+">
 </p>
 
 ## Download
