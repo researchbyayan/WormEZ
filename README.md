@@ -12,6 +12,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-get-macos.svg" width="166" height="30" alt="Download for macOS"></a>
+  &nbsp;
+  <a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-get-windows.svg" width="184" height="30" alt="Download for Windows"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="https://img.shields.io/github/v/release/researchbyayan/WormEZ?label=release&color=0071e3" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-0071e3" alt="Platforms: macOS, Windows">
   <a href="https://github.com/researchbyayan/WormEZ/actions/workflows/windows-release.yml"><img src="https://img.shields.io/github/actions/workflow/status/researchbyayan/WormEZ/windows-release.yml?label=build" alt="Build status"></a>
