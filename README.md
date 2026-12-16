@@ -1,30 +1,15 @@
-<div align="center">
+<p align="center"><img src="lib/wormez-mark.svg" alt="" width="96"></p>
 
-<img src="assets/readme/readme-hero.svg" width="100%" alt="WormEZ: Every Movement, Accounted For. The WormEZ wordmark beside a tracked larva path.">
+<h1 align="center">WormEZ</h1>
 
-<br>
+<p align="center"><b>Larval Movement Tracking From Video. Offline, on Your Own Computer.</b></p>
 
-<a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-button-releases.svg" width="164" height="38" alt="Open releases"></a>
-&nbsp;
-<a href="#what-it-does"><img src="assets/readme/readme-button-features.svg" width="164" height="38" alt="See features"></a>
-&nbsp;
-<a href="#workflow"><img src="assets/readme/readme-button-start.svg" width="164" height="38" alt="Get started"></a>
-
-<br><br>
-
-<a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-get-macos.svg" width="200" height="38" alt="Download for macOS"></a>
-&nbsp;
-<a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-get-windows.svg" width="200" height="38" alt="Download for Windows"></a>
-
-<br>
-
-<a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="https://img.shields.io/github/v/release/researchbyayan/WormEZ?label=release&color=2c5a3d" alt="Latest release"></a>
-<img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-2c5a3d" alt="Platforms: macOS, Windows">
-<img src="https://img.shields.io/badge/offline-100%25-8db596" alt="Works fully offline">
-<img src="https://img.shields.io/badge/OpenCV.js-bundled-5c3ee8?logo=opencv&logoColor=white" alt="OpenCV.js bundled">
-<img src="https://img.shields.io/badge/electron-desktop-47848f?logo=electron&logoColor=white" alt="Electron">
-
-</div>
+<p align="center">
+  <a href="https://github.com/researchbyayan/WormEZ/releases/latest">Download</a> &nbsp;·&nbsp;
+  <a href="#what-it-does">Features</a> &nbsp;·&nbsp;
+  <a href="#workflow">Get Started</a> &nbsp;·&nbsp;
+  <a href="docs/DEV-NOTES.md">Dev Notes</a>
+</p>
 
 ## Download
 
