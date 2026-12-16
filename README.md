@@ -5,13 +5,6 @@
 <p align="center"><b>Larval Movement Tracking from Video.</b></p>
 
 <p align="center">
-  <a href="https://github.com/researchbyayan/WormEZ/releases/latest">Download</a> &nbsp;·&nbsp;
-  <a href="#what-it-does">Features</a> &nbsp;·&nbsp;
-  <a href="#workflow">Get Started</a> &nbsp;·&nbsp;
-  <a href="docs/DEV-NOTES.md">Dev Notes</a>
-</p>
-
-<p align="center">
   <a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-get-macos.svg" width="166" height="30" alt="Download for macOS"></a>
   &nbsp;
   <a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-get-windows.svg" width="184" height="30" alt="Download for Windows"></a>
