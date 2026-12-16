@@ -1,4 +1,4 @@
-# WormEZ — larval movement tracker
+# WormEZ: larval movement tracker
 
 Double-click **Launch WormEZ.command** for the complete local analysis workflow.
 The app analyzes one or more
@@ -239,7 +239,7 @@ The rebuilt `.app` contains this repair; an older DMG may not.
 
 A 90-frame L4 interval (including its bounded retry, 192 pass steps) took 8.043 seconds with the former hidden preview repaint and duplicate worker buffer copy, versus 4.801 seconds with both removed. Coordinates/statuses were identical, coverage was 100%, and both used WebCodecs with no fallback. This is a short-window comparison, not a full-clip runtime guarantee. See `tests/analysis-profile.json`; reproduce using `node tests/profile-analysis.cjs VIDEO`, with `WORMEZ_PROFILE_BASELINE=1` for the former handoff. The profile separates aggregate reader wait from tracking/worker time; concurrent pass times overlap. No frames or verification checks were removed.
 
-### Bounded Frame Pipeline
+### Bounded frame pipeline
 
 Analysis reads a moving region covering the existing local search and flow windows, with full-source frames at camera-motion checkpoints. The region grows when lock is lost and includes distant manual/hint positions. Coordinates, thresholds, and sampling remain unchanged. No processing box appears in the video. Independent passes may reuse immutable decoded frames from a 32 MiB cache; a clip/FPS/dimension change or decoder fallback invalidates it. Each reader prepares at most its next frame/decode block while tracking computes the current one. Local anchor edits still rerun only their bounded interval; TAPIR still requires its own Recover Gaps action.
 

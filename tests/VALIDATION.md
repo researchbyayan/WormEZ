@@ -1,4 +1,4 @@
-# WormEZ validation — 2026-10-02
+# WormEZ validation, 2026-10-02
 
 ## October 2 irregular.mp4 correction
 

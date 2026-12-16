@@ -1733,7 +1733,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     const inMM = v => S.mmPerPixel ? v*S.mmPerPixel/WormScale.units[S.scaleConfig.unit] : null;
 
     const dist = (id, sid, uid, px) => {
-      if(!Number.isFinite(px)){els[id].textContent='—';if(els[uid])els[uid].textContent='';els[sid].textContent='Not enough verified coverage';return;}
+      if(!Number.isFinite(px)){els[id].textContent='–';if(els[uid])els[uid].textContent='';els[sid].textContent='Not enough verified coverage';return;}
       const q=inMM(px);els[id].textContent=q!==null?f2(q):f1(px);els[uid].textContent=q!==null?physicalUnit():'px';els[sid].textContent=q!==null?`${f1(px)} px`:'Calibrate a reference to see physical units';
     };
     dist('mTotal','sTotal','uTotal', m.totalDist);
@@ -1741,11 +1741,11 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     dist('mNet','sNet','uNet', m.netDisp);
     dist('mMax','sMax','uMax', m.maxDisp);
 
-    els.mEff.textContent = m.coverage<1?'—':f2(m.efficiency);
+    els.mEff.textContent = m.coverage<1?'–':f2(m.efficiency);
     els.sEff.textContent = m.coverage<1?'Not available when the track has gaps':m.efficiency > 0.8 ? 'Nearly straight path' : m.efficiency > 0.4 ? 'Moderately winding' : 'Highly winding';
 
     const speed = (id, sid, uid, pxs) => {
-      if(!Number.isFinite(pxs)){els[id].textContent='—';if(els[uid])els[uid].textContent='';els[sid].textContent='Not enough verified coverage';return;}
+      if(!Number.isFinite(pxs)){els[id].textContent='–';if(els[uid])els[uid].textContent='';els[sid].textContent='Not enough verified coverage';return;}
       const q=inMM(pxs);els[id].textContent=q!==null?f2(q):f1(pxs);els[uid].textContent=q!==null?physicalUnit()+'/s':'px/s';els[sid].textContent=q!==null?`${f1(pxs)} px/s`:'';
     };
     speed('mAvg','sAvg','uAvg', m.avgSpeed);
@@ -1758,8 +1758,8 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       els.mMove.textContent = f1(m.movingT); els.sMove.textContent = `${Math.round(m.movingT/tot*100)}% of ${f1(m.validT)} s verified`;
       els.mStat.textContent = f1(m.statT);   els.sStat.textContent = `${Math.round(m.statT/tot*100)}% of ${f1(m.validT)} s verified`;
     } else {
-      els.mMove.textContent = '—'; els.sMove.textContent = 'Needs the larva length';
-      els.mStat.textContent = '—'; els.sStat.textContent = 'Needs the larva length';
+      els.mMove.textContent = '–'; els.sMove.textContent = 'Needs the larva length';
+      els.mStat.textContent = '–'; els.sStat.textContent = 'Needs the larva length';
     }
 
     if (m.nTurnPts) {
@@ -1770,8 +1770,8 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       els.mBias.textContent = Math.abs(bias) < 0.5 ? 'Balanced' : (bias > 0 ? 'Rightward' : 'Leftward');
       els.sBias.textContent = `Mean signed turn ${f1(Math.abs(bias))}°`;
     } else {
-      els.mTurns.textContent = '—'; els.sTurns.textContent = S.larvaLen ? 'Path too short' : 'Needs the larva length';
-      els.mMeanTurn.textContent = '—'; els.mBias.textContent = '—'; els.sBias.textContent = '';
+      els.mTurns.textContent = '–'; els.sTurns.textContent = S.larvaLen ? 'Path too short' : 'Needs the larva length';
+      els.mMeanTurn.textContent = '–'; els.mBias.textContent = '–'; els.sBias.textContent = '';
     }
 
     if (!S.larvaLen) {
