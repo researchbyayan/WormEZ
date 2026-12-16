@@ -1,4 +1,56 @@
-# WormEZ: larval movement tracker
+<div align="center">
+
+<img src="assets/readme/readme-hero.svg" width="100%" alt="WormEZ: Follow every move. A tracked larva path from start to end with head, center and tail markers.">
+
+<br>
+
+<a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-button-releases.svg" width="138" height="34" alt="Open releases"></a>
+&nbsp;
+<a href="#what-it-does"><img src="assets/readme/readme-button-features.svg" width="138" height="34" alt="See features"></a>
+&nbsp;
+<a href="#workflow"><img src="assets/readme/readme-button-start.svg" width="138" height="34" alt="Get started"></a>
+
+<br><br>
+
+<a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-get-macos.svg" width="184" height="34" alt="Download for macOS"></a>
+&nbsp;
+<a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-get-windows.svg" width="184" height="34" alt="Download for Windows"></a>
+
+<br>
+
+<a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="https://img.shields.io/github/v/release/researchbyayan/WormEZ?label=release&color=2c5a3d" alt="Latest release"></a>
+<img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-2c5a3d" alt="Platforms: macOS, Windows">
+<img src="https://img.shields.io/badge/offline-100%25-8db596" alt="Works fully offline">
+<img src="https://img.shields.io/badge/OpenCV.js-bundled-5c3ee8?logo=opencv&logoColor=white" alt="OpenCV.js bundled">
+<img src="https://img.shields.io/badge/electron-desktop-47848f?logo=electron&logoColor=white" alt="Electron">
+
+</div>
+
+## Download
+
+> **WormEZ 1.4.1 is out.** Tracking runs entirely on your computer: no uploads, no telemetry and no internet connection. [Read the release notes](https://github.com/researchbyayan/WormEZ/releases/tag/v1.4.1).
+
+| Platform | Installer | Requirement | Direct download |
+| :--- | :--- | :--- | :--- |
+| **Mac, Apple silicon** | Native arm64 DMG | M1 or later | [Download DMG](https://github.com/researchbyayan/WormEZ/releases/download/v1.4.1/WormEZ-1.4.1-mac-arm64.dmg) |
+| **Mac, Intel** | Native x64 DMG | Intel Mac | [Download DMG](https://github.com/researchbyayan/WormEZ/releases/download/v1.4.1/WormEZ-1.4.1-mac-x64.dmg) |
+| **Windows** | x64 setup EXE | Windows 10 or 11 | [Download setup](https://github.com/researchbyayan/WormEZ/releases/download/v1.4.1/WormEZ-1.4.1-win-x64.exe) |
+
+The builds are unsigned, so macOS may ask you to Control-click the app and choose **Open** the first time.
+
+## What it does
+
+| Give WormEZ... | It gives you... |
+| :--- | :--- |
+| **A video of a larva** | A verified path with head, body center and tail marked on every frame it can confirm. |
+| **A Petri dish in frame** | Automatic rim detection, so distances and speeds come out in real units. |
+| **A few anchor clicks** | Faster, checked tracking between the points you approve, with gaps flagged rather than guessed. |
+| **Your corrections** | Edit head, center or tail on any frame; only the affected stretch is refitted. |
+| **A finished run** | Points CSV, Excel with charts, and a PDF summary. |
+
+<details>
+<summary>How WormEZ runs under the hood</summary>
+<br>
 
 Double-click **Launch WormEZ.command** for the complete local analysis workflow.
 The app analyzes one or more
@@ -24,6 +76,8 @@ set, NanoTrack pilot, and isolated SLEAP CPU probe are in
 bundled: SLEAP produced no accepted test detections in the unreviewed probe,
 and the proposed H/C/T points still need independent review before a valid
 accuracy comparison.
+
+</details>
 
 ## Workflow
 
@@ -118,7 +172,7 @@ one-second recording chunks to disk instead of accumulating the recording in mem
 Choose **Petri Dish** to detect the rim locally with the supplied segmentation model.
 Review its smooth white outline, enter a known diameter or area in mm, cm, µm,
 or inches, and confirm the rim. No nominal diameter is assumed. Manual diameter
-marking remains available. **Custom Shape** drawing is reserved for a later update.
+marking remains available. 
 
 Physical calibration requires a complete, nearly circular dish in the animal's
 plane. Cropped or tilted dishes cannot establish an automatic scale. Measurements
@@ -130,7 +184,11 @@ file-only HTML cannot start the Python model.
 See [dish model details](tapir-helper/models/README.md) and
 [validation](tests/petri-evaluation/README.md).
 
-## Analysis and verification
+Custom shape calibration: choose **Scale & timing → Custom Shape → Select reference area**. Use Rectangle, Ellipse (with a Circle option), Lasso, or Magic wand. Replace/Add/Subtract/Intersect, live tolerance, contiguous fill, and local Undo/Redo are available. The green mask is about 18% opacity; the measured area counts original pixels, not the translucent display. Enter the known area and unit to calculate a scale. Use a reference in the same plane as the larva. Petri detection displays only a green rim and still requires an acceptable complete, near-circular reference for physical calibration.
+
+<details>
+<summary><b>Analysis and verification</b>: how tracking is checked</summary>
+<br>
 
 Discovery examines several frames across the opening four seconds (clamped for
 short clips). Bright and dark silhouettes are compared using shape, internal
@@ -163,7 +221,11 @@ occlusion, reflections, or a very small animal can prevent reliable anatomy.
 Magnification cannot recover detail absent from the recording. Independent-pass
 agreement is evidence of consistency, not a ground-truth accuracy measurement.
 
-## Exports
+</details>
+
+<details>
+<summary><b>Exports</b>: what every file contains</summary>
+<br>
 
 CSV/Excel include verification, origin, reason, centerline geometry, head/center/tail
 coordinates, landmark provenance, speeds, and head bend. Physical values accompany
@@ -192,6 +254,16 @@ rounded; measurements retain the original geometry. Estimates update from actual
 progress and can increase when additional verification is needed. Long or complex
 recordings can still take several minutes.
 
+</details>
+
+## Desktop app
+
+Local builds go to `dist-electron/`. The app uses the same offline runtime as the HTML version. The Electron
+window uses context isolation, renderer sandboxing, disabled Node integration,
+video-only camera permission scoped to its local window, blocked external navigation,
+and a narrow preload bridge for open/save, chunked recording, and conversion. This local build is
+unsigned, so macOS may require Control-clicking the app and choosing **Open**.
+
 ## Development
 
 ```sh
@@ -216,65 +288,10 @@ exercise small targets and optical flow. See `tests/VALIDATION.md` for measured
 results and limitations, `handoff.md` for architecture, and `lib/DEPENDENCIES.md`
 for pinned runtime licenses and provenance.
 
-## Desktop app
+Dated build notes and performance checks are in [docs/DEV-NOTES.md](docs/DEV-NOTES.md).
 
-The macOS application is in `dist-electron/mac/WormEZ.app`; its installer is
-`dist-electron/WormEZ-1.2.0.dmg`. It uses the same offline runtime. The Electron
-window uses context isolation, renderer sandboxing, disabled Node integration,
-video-only camera permission scoped to its local window, blocked external navigation,
-and a narrow preload bridge for open/save, chunked recording, and conversion. This local build is
-unsigned, so macOS may require Control-clicking the app and choosing **Open**.
+<div align="center">
 
-### September 30 pathway repair
+Built by [Mohammed Ayan Mahmood](https://github.com/researchbyayan) &nbsp;·&nbsp; [Report an issue](https://github.com/researchbyayan/WormEZ/issues) &nbsp;·&nbsp; Part of [LabEZ](https://labezhq.github.io/)
 
-Build `1.2.0+20260930.pathway-repair` separates the timeline playhead from anchor
-buttons and removes orange unavailable-boundary markers. Tracking now retries
-centerline failures and avoids false skeleton breaks caused by diagonal
-shortcuts. Unresolved tracking still appears as a gap; a continuous line is
-shown only across accepted consecutive samples. See `tests/VALIDATION.md` for
-recording-specific results and remaining reflection/occlusion limitations.
-The rebuilt `.app` contains this repair; an older DMG may not.
-
-### Staged-analysis performance check (2026-11-08)
-
-A 90-frame L4 interval (including its bounded retry, 192 pass steps) took 8.043 seconds with the former hidden preview repaint and duplicate worker buffer copy, versus 4.801 seconds with both removed. Coordinates/statuses were identical, coverage was 100%, and both used WebCodecs with no fallback. This is a short-window comparison, not a full-clip runtime guarantee. See `tests/analysis-profile.json`; reproduce using `node tests/profile-analysis.cjs VIDEO`, with `WORMEZ_PROFILE_BASELINE=1` for the former handoff. The profile separates aggregate reader wait from tracking/worker time; concurrent pass times overlap. No frames or verification checks were removed.
-
-### Bounded frame pipeline
-
-Analysis reads a moving region covering the existing local search and flow windows, with full-source frames at camera-motion checkpoints. The region grows when lock is lost and includes distant manual/hint positions. Coordinates, thresholds, and sampling remain unchanged. No processing box appears in the video. Independent passes may reuse immutable decoded frames from a 32 MiB cache; a clip/FPS/dimension change or decoder fallback invalidates it. Each reader prepares at most its next frame/decode block while tracking computes the current one. Local anchor edits still rerun only their bounded interval; TAPIR still requires its own Recover Gaps action.
-
-The Electron preload can supply the fixed bundled tracking scripts to a local Blob worker, so file-page security restrictions do not silently force analysis onto the renderer thread. It accepts no file path and does not disable web security. Browser file pages retain the equivalent local processing fallback.
-
-For a full-recording profile, run `WORMEZ_PROFILE_FRAMES=0 node tests/profile-analysis.cjs VIDEO`. Set `WORMEZ_NO_ACCEL=1` for full-frame delivery without the new shared cache/prefetch. The test runner serves assets on loopback, records pass/component timing and sampled browser-process RSS, and never calls TAPIR. RSS sums process resident sets and can count shared pages more than once; it is not a measurement of the separate Python helper.
-
-Native Load Video now supplies the selected local file's bytes to MP4 indexing rather than unconditionally falling back to exact seeking. Electron file pages keep web security enabled. Active processing also temporarily disables background throttling; paused/idle windows regain the normal behavior. Worker messages omit unused preview anatomy while retaining complete original anatomy in final results.
-
-The full L4 engine stress benchmark in `tests/frame-pipeline-profile.json` processed all 3,648 output frames, including endpoint re-discovery and 15 bounded retries (11,385 pass steps). It took 301.890s without the new pipeline and 169.478s with it (1.78×). All coordinates/statuses matched; accepted coverage remained 85.9923%. Pixel-buffer volume fell 92.73%. Sampled browser RSS peaked around 1.63 GiB optimized; this excludes the optional Python helper. The stress harness deliberately calls the engine before final-boundary approval to exercise recovery; normal UI Start still requires approval. This is a performance/equivalence check, not biological accuracy validation.
-
-### Fast anchor-bounded fitting
-
-The default fitting path now runs independent forward sections between approved anchors, with up to four sections (eight on larger systems) queued across resource-bounded OpenCV workers. Four-logical-CPU machines can use up to three CV runtimes when available memory permits. Each worker loads the same bundled OpenCV file into independent memory; there is no duplicate framework installation. Suggested anchors are never silently approved to create more sections. With only start/end approved, there is one section.
-
-Reverse checks target failed detections, physical-limit violations, and the last five frames of each section. A missed approved endpoint triggers a reverse check of its entire section. Overlapping section disagreement remains uncertain. Unavailable intervals are not bridged. Every source frame is visited by its forward section; only extra reverse work is reduced. This is a speed/verification tradeoff, not an accuracy-equivalent replacement for independent full two-pass verification.
-
-Single-pass output has `status=tracked`, distinct from `verified` two-pass points and approved `manual` positions. Existing CSV status fields retain these distinctions; Excel adds a Tracking evidence sheet, PDFs identify a fast fit, and batch ZIPs include tracking-evidence.csv. `verified_distance` excludes links touching tracked points; total distance includes accepted tracked movement, never straight gap estimates. The full two-pass engine remains available internally for regression comparisons with `WORMEZ_FULL_VERIFICATION=true`.
-
-Direct MP4 decoding, bounded caches, decode/compute overlap and throttled preview updates remain active. Rejected candidates skip skeleton fitting. Disposed readers release their canvas buffers immediately. Model recovery remains a separate user-triggered step for unresolved gaps; straight anchor-to-anchor estimates require another explicit action and remain excluded from measured totals. Position corrections refit only the interval bounded by neighboring approved anchors.
-
-Performance checks and limitations are recorded in tests/fast-sections-benchmark.json. Small fixtures include worker startup overhead and do not establish a full-recording speed multiplier.
-
-
-Custom shape calibration: choose **Scale & timing → Custom Shape → Select reference area**. Use Rectangle, Ellipse (with a Circle option), Lasso, or Magic wand. Replace/Add/Subtract/Intersect, live tolerance, contiguous fill, and local Undo/Redo are available. The green mask is about 18% opacity; the measured area counts original pixels, not the translucent display. Enter the known area and unit to calculate a scale. Use a reference in the same plane as the larva. Petri detection displays only a green rim and still requires an acceptable complete, near-circular reference for physical calibration.
-
-### Boundary display and local VLM evaluation
-
-White larva borders now use bounded source-coordinate smoothing and restricted subpixel edge alignment for display. Video, pathway chart and PDF share a bounded, symmetric display trajectory; unresolved intervals remain gaps. This does not change raw contours, measured area or movement exports. Improved biological area accuracy requires reviewed reference masks, not just smoother rendering.
-
-Confirm Rim now confirms geometry even before a known diameter/area is entered. Point handles disappear after confirmation; the green border remains. Physical calibration remains unavailable until a valid measurement and acceptable dish geometry are provided.
-
-
-### Referenced screensaver
-The active screensaver now rotates 50 more detailed, individually sourced facts, rather than the earlier basic collection (archived separately). A small source link appears once typing finishes. Typing runs at 75% of the earlier speed; completed text remains for 11 seconds. Facts remain local and sources open only when clicked. The idle trigger is still two minutes.
-
-### Larva specialist preparation
-`training/larva-mask/` contains 150 unreviewed crops from the five recordings, an offline mask reviewer, and a guarded U-Net/MobileNetV2 training script. Training has not started: visible-body masks must be reviewed first. Recording-level train/validation/test separation is defined in the manifest. See that folder's README for annotation and training steps.
+</div>
