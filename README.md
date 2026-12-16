@@ -1,20 +1,20 @@
 <div align="center">
 
-<img src="assets/readme/readme-hero.svg" width="100%" alt="WormEZ: Follow every move. A tracked larva path from start to end with head, center and tail markers.">
+<img src="assets/readme/readme-hero.svg" width="100%" alt="WormEZ: Every Movement, Accounted For. The WormEZ wordmark beside a tracked larva path.">
 
 <br>
 
-<a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-button-releases.svg" width="138" height="34" alt="Open releases"></a>
+<a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-button-releases.svg" width="164" height="38" alt="Open releases"></a>
 &nbsp;
-<a href="#what-it-does"><img src="assets/readme/readme-button-features.svg" width="138" height="34" alt="See features"></a>
+<a href="#what-it-does"><img src="assets/readme/readme-button-features.svg" width="164" height="38" alt="See features"></a>
 &nbsp;
-<a href="#workflow"><img src="assets/readme/readme-button-start.svg" width="138" height="34" alt="Get started"></a>
+<a href="#workflow"><img src="assets/readme/readme-button-start.svg" width="164" height="38" alt="Get started"></a>
 
 <br><br>
 
-<a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-get-macos.svg" width="184" height="34" alt="Download for macOS"></a>
+<a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-get-macos.svg" width="200" height="38" alt="Download for macOS"></a>
 &nbsp;
-<a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-get-windows.svg" width="184" height="34" alt="Download for Windows"></a>
+<a href="https://github.com/researchbyayan/WormEZ/releases/latest"><img src="assets/readme/readme-get-windows.svg" width="200" height="38" alt="Download for Windows"></a>
 
 <br>
 
@@ -38,7 +38,7 @@
 
 The builds are unsigned, so macOS may ask you to Control-click the app and choose **Open** the first time.
 
-## What it does
+## What It Does
 
 | Give WormEZ... | It gives you... |
 | :--- | :--- |
@@ -49,7 +49,7 @@ The builds are unsigned, so macOS may ask you to Control-click the app and choos
 | **A finished run** | Points CSV, Excel with charts, and a PDF summary. |
 
 <details>
-<summary>How WormEZ runs under the hood</summary>
+<summary>How WormEZ Runs Under the Hood</summary>
 <br>
 
 Double-click **Launch WormEZ.command** for the complete local analysis workflow.
@@ -126,7 +126,7 @@ Multiworm controls and manual worm discovery are hidden pending model-assisted w
    stationary periods, is retained. Unverified frames stay labelled. After OpenCV finishes, click **Recover Gaps** to try the local motion model. If it cannot resolve an interval, click **Connect Remaining Gaps** to show straight-line endpoint estimates separately;
    intermediate frames are still unverified.
 
-### Automatic area estimates and changes
+### Automatic Area Estimates and Changes
 
 **Area change** appears automatically in Results, with approximate current and mean
 larval area, the observed range, and earlier/recent gains. The chart and readout use
@@ -187,7 +187,7 @@ See [dish model details](tapir-helper/models/README.md) and
 Custom shape calibration: choose **Scale & timing → Custom Shape → Select reference area**. Use Rectangle, Ellipse (with a Circle option), Lasso, or Magic wand. Replace/Add/Subtract/Intersect, live tolerance, contiguous fill, and local Undo/Redo are available. The green mask is about 18% opacity; the measured area counts original pixels, not the translucent display. Enter the known area and unit to calculate a scale. Use a reference in the same plane as the larva. Petri detection displays only a green rim and still requires an acceptable complete, near-circular reference for physical calibration.
 
 <details>
-<summary><b>Analysis and verification</b>: how tracking is checked</summary>
+<summary><b>Analysis and Verification</b>: How Tracking Is Checked</summary>
 <br>
 
 Discovery examines several frames across the opening four seconds (clamped for
@@ -224,7 +224,7 @@ agreement is evidence of consistency, not a ground-truth accuracy measurement.
 </details>
 
 <details>
-<summary><b>Exports</b>: what every file contains</summary>
+<summary><b>Exports</b>: What Every File Contains</summary>
 <br>
 
 CSV/Excel include verification, origin, reason, centerline geometry, head/center/tail
@@ -256,7 +256,7 @@ recordings can still take several minutes.
 
 </details>
 
-## Desktop app
+## Desktop App
 
 Local builds go to `dist-electron/`. The app uses the same offline runtime as the HTML version. The Electron
 window uses context isolation, renderer sandboxing, disabled Node integration,
