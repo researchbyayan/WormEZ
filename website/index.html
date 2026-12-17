@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WormEZ | Larval Movement Tracking from Video</title>
+  <meta name="description" content="WormEZ tracks a larva through a video, verifies every frame and reports distance, speed, turning and body bending in real units. Runs offline on macOS and Windows.">
+  <meta name="theme-color" content="#faf7f0">
+  <meta property="og:title" content="WormEZ 1.4.1">
+  <meta property="og:description" content="Larval movement tracking from video. Offline, on your own computer.">
+  <meta property="og:image" content="img/05-results-pathway.jpg">
+  <link rel="icon" type="image/png" sizes="64x64" href="img/icon-64.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="img/icon-512.png">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="#top" aria-label="WormEZ home"><span class="wm">Worm<i class="ez" role="img" aria-label="EZ"></i></span><span class="tagline">Larval Motion Analysis</span></a>
+  <nav class="links" aria-label="Sections">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#tour">Tour</a>
+    <a href="#download">Download</a>
+    <a href="#faq">FAQ</a>
+    <a class="gh" href="https://github.com/researchbyayan/WormEZ" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+  <a class="btn btn-sm" href="#download">Download</a>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Track Larval Movement<br>in <span class="grad">Minutes</span>, Not Hours.</h1>
+      <p class="lede">WormEZ follows a larva through your video, checks every frame and reports distance, speed, turning and body bending in millimetres. Everything runs on your computer. No account, no upload, no internet needed.</p>
+      <div class="cta-row">
+        <a class="btn" href="#download">Download free</a>
+        <a class="btn btn-ghost" href="#tour">Take the tour</a>
+      </div>
+      <ul class="hero-facts">
+        <li><strong>100%</strong> offline</li>
+        <li><strong>3</strong> on-device AI models</li>
+        <li><strong>Excel, PDF + CSV</strong> reports</li>
+      </ul>
+    </div>
+    <div class="hero-shot">
+      <div class="window">
+        <div class="window-bar"><i></i><i></i><i></i></div>
+        <img src="img/05-results-pathway.jpg" alt="WormEZ showing a tracked larva with its whole path drawn in red over the video" width="1440" height="900">
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="section">
+    <div class="head">
+      <p class="eyebrow">Features</p>
+      <h2>Everything Between a Dish Video and a Finished Report.</h2>
+    </div>
+    <div class="grid">
+      <article class="card"><span class="ic ic-purple">◎</span><h3>Finds the Larva for You</h3><p>A built-in larva-finder model scans the video and suggests anchor points across the clip. A dish model finds the Petri dish edge. Both run on your machine.</p></article>
+      <article class="card"><span class="ic ic-green">✓</span><h3>Every Frame Verified</h3><p>Tracking checks each frame against the larva's outline and motion. Anything uncertain is flagged for review and never counted as verified distance.</p></article>
+      <article class="card"><span class="ic ic-purple">⌀</span><h3>Real Units</h3><p>Enter your dish diameter once and every distance, speed and area is reported in mm, mm/s and mm², with the pixel values kept alongside.</p></article>
+      <article class="card"><span class="ic ic-green">∿</span><h3>Movement and Body Shape</h3><p>Distance, displacement, speed, moving time, turns and turn bias, plus head bending, body bend traces, bending frequency and area change.</p></article>
+      <article class="card"><span class="ic ic-purple">◐</span><h3>Live Tracking</h3><p>Leave a camera over the dish and walk away. WormEZ tracks live, stops on its own, and can save and fully analyze the recording with no one at the computer.</p></article>
+      <article class="card"><span class="ic ic-green">⇩</span><h3>Reports You Can Share</h3><p>Export an Excel workbook with charts, a full PDF report, a points CSV or a body-analysis CSV, ready for your stats software.</p></article>
+    </div>
+  </section>
+
+  <section id="how" class="section tint">
+    <div class="head">
+      <p class="eyebrow">How it works</p>
+      <h2>Four Steps. No Scripts, No Setup.</h2>
+    </div>
+    <ol class="steps">
+      <li><span>1</span><h3>Load a Video</h3><p>Drop in a recording, open a folder, or use a camera. Trim, crop or rotate it first if you need to.</p></li>
+      <li><span>2</span><h3>Review Suggestions</h3><p>The larva model proposes 9 anchors across the clip. Approve or move each one, and set your dish size.</p></li>
+      <li><span>3</span><h3>Analyze</h3><p>WormEZ tracks every frame. Gaps can be recovered by the motion model or bridged with clearly marked estimates.</p></li>
+      <li><span>4</span><h3>Export</h3><p>Results, charts and body analysis are ready to review and export as Excel, PDF or CSV.</p></li>
+    </ol>
+  </section>
+
+  <section id="tour" class="section">
+    <div class="head">
+      <p class="eyebrow">Tour</p>
+      <h2>A Closer Look.</h2>
+      <p class="sub">Screenshots from WormEZ 1.4.1 on macOS, using real larva recordings.</p>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-i="0">Start</button>
+      <button role="tab" aria-selected="false" data-i="1">Suggestions</button>
+      <button role="tab" aria-selected="false" data-i="2">Analysis</button>
+      <button role="tab" aria-selected="false" data-i="3">Pathway</button>
+      <button role="tab" aria-selected="false" data-i="4">Metrics</button>
+      <button role="tab" aria-selected="false" data-i="5">Body</button>
+      <button role="tab" aria-selected="false" data-i="6">Live Tracking</button>
+      <button role="tab" aria-selected="false" data-i="7">Settings</button>
+    </div>
+    <figure class="tour">
+      <div class="window"><div class="window-bar"><i></i><i></i><i></i></div><img id="tour-img" src="img/01-home.jpg" alt="" width="1440" height="900"></div>
+      <figcaption id="tour-cap"></figcaption>
+    </figure>
+  </section>
+
+  <section class="section tint">
+    <div class="head">
+      <p class="eyebrow">Under the hood</p>
+      <h2>Fast, Private and Built to Last.</h2>
+    </div>
+    <div class="split">
+      <div>
+        <p>WormEZ is a desktop app built with Electron and React. Tracking runs on OpenCV in parallel workers, and the AI models run in a native engine written in Rust.</p>
+        <p>Three models ship inside the app as ONNX files: an RF-DETR larva finder, a DeepLabV3+ Petri-dish detector and the TAPIR motion model. They run quickly on any recent Mac or PC, with no GPU and no Python.</p>
+      </div>
+      <ul class="chips">
+        <li>Rust</li><li>ONNX Runtime</li><li>RF-DETR</li><li>DeepLabV3+</li><li>TAPIR</li><li>OpenCV</li><li>Electron</li><li>React</li><li>Apple silicon native</li><li>Intel Mac</li><li>Windows 10 / 11</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="download" class="section">
+    <div class="head">
+      <p class="eyebrow">Download</p>
+      <h2>Get WormEZ 1.4.1</h2>
+      <p class="sub">Free download. Pick the build for your computer.</p>
+    </div>
+    <div class="dl-grid">
+      <a class="dl" href="https://github.com/researchbyayan/WormEZ/releases/download/v1.4.1/WormEZ-1.4.1-mac-arm64.dmg">
+        <span class="os">macOS</span><strong>Apple silicon</strong><small>M1, M2, M3, M4 and later · .dmg</small><em>Download</em>
+      </a>
+      <a class="dl" href="https://github.com/researchbyayan/WormEZ/releases/download/v1.4.1/WormEZ-1.4.1-mac-x64.dmg">
+        <span class="os">macOS</span><strong>Intel</strong><small>Intel Macs · .dmg</small><em>Download</em>
+      </a>
+      <a class="dl" href="https://github.com/researchbyayan/WormEZ/releases/download/v1.4.1/WormEZ-1.4.1-win-x64.exe">
+        <span class="os">Windows</span><strong>64-bit</strong><small>Windows 10 and 11 · installer</small><em>Download</em>
+      </a>
+    </div>
+    <p class="note">Not sure which Mac you have? Open the Apple menu, then About This Mac. If it says “Chip: Apple”, pick Apple silicon. On first launch macOS may ask you to confirm: right-click WormEZ in Applications and choose Open. All builds and notes are on the <a href="https://github.com/researchbyayan/WormEZ/releases" target="_blank" rel="noopener">releases page</a>.</p>
+  </section>
+
+  <section id="faq" class="section tint">
+    <div class="head"><p class="eyebrow">FAQ</p><h2>Common Questions.</h2></div>
+    <div class="faq">
+      <details><summary>Do my videos leave my computer?</summary><p>No. All three AI models are bundled with the app and run locally. WormEZ works with Wi-Fi turned off.</p></details>
+      <details><summary>What videos can I use?</summary><p>MP4, MOV and WebM recordings of a larva in a dish, filmed from above. Other formats are converted on your computer when you load them.</p></details>
+      <details><summary>How are millimetres calculated?</summary><p>From the dish diameter you enter in Calibrate. WormEZ fits the dish rim, so every pixel becomes a known distance. Without a reference, results are shown in pixels.</p></details>
+      <details><summary>What happens when the larva can't be seen?</summary><p>Those frames are flagged for review. You can recover them with the motion model, bridge them with a marked estimate, or mark them unavailable. Estimates are never counted as verified distance.</p></details>
+      <details><summary>Can it run without me at the computer?</summary><p>Yes. Live Tracking runs for the time you choose. If you save the recording, WormEZ approves the suggestions and analyzes it fully on its own, then plays a tone when results are ready.</p></details>
+      <details><summary>How do I report a bug?</summary><p>Open an issue on <a href="https://github.com/researchbyayan/WormEZ/issues" target="_blank" rel="noopener">GitHub</a>.</p></details>
+    </div>
+  </section>
+
+  <section id="credits" class="section">
+    <div class="head"><p class="eyebrow">Credits</p><h2>The People Behind WormEZ.</h2><p class="sub">Developed at Truman State University.</p></div>
+    <div class="people">
+      <div class="person"><strong>Mohammed Ayan Mahmood</strong><span>Developer</span></div>
+      <a class="person" href="https://www.truman.edu/faculty-staff/kafi/" target="_blank" rel="noopener"><strong>Dr. Abu S. Mahfujur (Kafi) Rahman</strong><span>Research Mentor · Computer Science</span></a>
+      <a class="person" href="https://www.truman.edu/faculty-staff/bberke/" target="_blank" rel="noopener"><strong>Dr. Brett Berke</strong><span>Research Mentor · Biology</span></a>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div><h2>Ready to Track Your First Larva?</h2><p>Install in under a minute. Works offline from the first launch.</p></div>
+    <a class="btn btn-light" href="#download">Download WormEZ</a>
+  </section>
+</main>
+
+<footer>
+  <a class="brand foot-brand" href="#top"><span class="wm foot">Worm<i class="ez" role="img" aria-label="EZ"></i></span><span class="tagline">Larval Motion Analysis</span></a>
+  <p>© 2026 Mohammed Ayan Mahmood</p>
+  <p><a href="https://github.com/researchbyayan/WormEZ" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/researchbyayan/WormEZ/releases" target="_blank" rel="noopener">Releases</a> · <a href="https://github.com/researchbyayan/WormEZ/issues" target="_blank" rel="noopener">Issues</a></p>
+</footer>
+
+<script>
+const T = [
+  ['01-home', 'Start: drop a video, open a folder, use a camera or start Live Tracking.'],
+  ['02-suggestions', 'Suggestions: the larva model proposes 9 anchors (purple). Approve each one and set your dish size.'],
+  ['04-analyze', 'Analysis: every frame is tracked and checked, and the status line names the model at work.'],
+  ['05-results-pathway', 'Pathway: the whole route the larva travelled, drawn over the video, with head, centre and tail marked.'],
+  ['06-metrics', 'Metrics: distance, displacement, path efficiency, speed, moving time and turning behaviour.'],
+  ['07-body', 'Body: bend traces along the body, with RMS bend and dominant bending frequency.'],
+  ['08-live-tracking', 'Live Tracking: hands-off tracking from a camera, with a live distance and speed readout.'],
+  ['09-settings', 'Settings: theme, glass, panels, alerts and the on-device models.']
+];
+const img = document.getElementById('tour-img'), cap = document.getElementById('tour-cap');
+const tabs = [...document.querySelectorAll('.tabs button')];
+function show(i) { img.src = 'img/' + T[i][0] + '.jpg'; img.alt = T[i][1]; cap.textContent = T[i][1]; tabs.forEach((b, j) => b.setAttribute('aria-selected', String(i === j))); }
+tabs.forEach(b => b.addEventListener('click', () => show(+b.dataset.i)));
+T.forEach(t => { const p = new Image(); p.src = 'img/' + t[0] + '.jpg'; });
+show(0);
+</script>
+</body>
+</html>
