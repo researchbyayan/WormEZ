@@ -11,3 +11,12 @@ test('shared decoded cache clones frames, enforces its byte budget, and releases
  const ctx={window:{}};vm.runInNewContext(fs.readFileSync('lib/mp4-reader.js','utf8'),ctx);const cache=new ctx.window.WormMP4.FrameCache(10,10,800),original=new Frame();
  cache.put(1,original);cache.put(2,original);cache.put(3,original);assert.equal(cache.frames.size,2);assert.equal(cache.get(1),null);const borrowed=cache.get(2);assert.ok(borrowed);borrowed.close();cache.dispose();original.close();assert.equal(live,0);assert.equal(cache.get(2),null);const oversized=new ctx.window.WormMP4.FrameCache(100,100,800),one=new Frame();oversized.put(1,one);assert.equal(oversized.frames.size,0);one.close();assert.equal(live,0);
 });
+test('decoder flush fails after a stretch with no new frames instead of hanging',async()=>{
+ const ctx={window:{},setInterval,clearInterval,Date,Promise,Error};vm.runInNewContext(fs.readFileSync('lib/mp4-reader.js','utf8'),ctx);const {flushOrStall}=ctx.window.WormMP4;
+ const stalled={flush:()=>new Promise(()=>{})};
+ await assert.rejects(flushOrStall(stalled,()=>6,300),/stopped responding after 6 frames/);
+ let decoded=0;const tick=setInterval(()=>decoded++,100);
+ const slow={flush:()=>new Promise(r=>setTimeout(r,900))};
+ await flushOrStall(slow,()=>decoded,300);clearInterval(tick);
+ await flushOrStall({flush:()=>Promise.resolve()},()=>0,300);
+});
