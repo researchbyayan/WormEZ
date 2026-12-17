@@ -1,6 +1,6 @@
 {
   "name": "wormez",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Offline larval movement analysis desktop application",
   "main": "main.js",
   "scripts": {
@@ -68,7 +68,9 @@
         {
           "from": "ort-mac",
           "to": "ort",
-          "filter": ["*.dylib"]
+          "filter": [
+            "*.dylib"
+          ]
         }
       ]
     },
@@ -99,7 +101,9 @@
         {
           "from": "ort-win",
           "to": "ort",
-          "filter": ["*.dll"]
+          "filter": [
+            "*.dll"
+          ]
         }
       ]
     },
