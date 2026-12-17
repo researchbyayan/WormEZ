@@ -174,6 +174,9 @@
 </footer>
 
 <script>
+// Size each wordmark so it spans exactly the width of its tagline box.
+function fitBrand() { document.querySelectorAll('.brand').forEach(b => { const w = b.querySelector('.wm'), t = b.querySelector('.tagline'); if (!w || !t) return; w.style.fontSize = '30px'; w.style.fontSize = (30 * t.offsetWidth / w.offsetWidth) + 'px'; }); }
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(fitBrand); addEventListener('load', fitBrand);
 const T = [
   ['01-home', 'Start: drop a video, open a folder, use a camera or start Live Tracking.'],
   ['02-suggestions', 'Suggestions: the larva model proposes 9 anchors (purple). Approve each one and set your dish size.'],
