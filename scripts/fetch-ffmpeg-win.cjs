@@ -1,6 +1,6 @@
 // Downloads the pinned LGPL Windows FFmpeg build (BtbN/FFmpeg-Builds, release branch 8.1), verifies its SHA-256,
 // and extracts ffmpeg.exe, ffprobe.exe and the license into electron/bin-win (not committed: the files are large).
-// Usage: node scripts/fetch-ffmpeg-win.cjs   (needs `unzip`). The Windows build bundles electron/bin-win as bin.
+// Usage: node scripts/fetch-ffmpeg-win.cjs   (uses `unzip`, or `tar` where unzip is missing). The Windows build bundles electron/bin-win as bin.
 const fs=require('fs'),path=require('path'),crypto=require('crypto'),{execFileSync}=require('child_process');
 const TAG='autobuild-2026-12-04-12-45',NAME='ffmpeg-n8.1.4-3-gdda796fddf-win64-lgpl-8.1';
 const URL=`https://github.com/BtbN/FFmpeg-Builds/releases/download/${TAG}/${NAME}.zip`;
@@ -11,7 +11,7 @@ const out=path.join(__dirname,'..','electron','bin-win'),cache=path.join(__dirna
  if(!fs.existsSync(zip)){console.log('Downloading',URL);const r=await fetch(URL);if(!r.ok)throw new Error('Download failed: '+r.status+' (BtbN autobuilds expire; update TAG/NAME/SHA256 to a current lgpl 8.x build)');fs.writeFileSync(zip,Buffer.from(await r.arrayBuffer()));}
  const sum=crypto.createHash('sha256').update(fs.readFileSync(zip)).digest('hex');
  if(sum!==SHA256){fs.rmSync(zip);throw new Error('SHA-256 mismatch: '+sum);}
- const tmp=fs.mkdtempSync(path.join(cache,'x-'));execFileSync('unzip',['-q','-o',zip,`${NAME}/bin/ffmpeg.exe`,`${NAME}/bin/ffprobe.exe`,`${NAME}/LICENSE.txt`,'-d',tmp]);
+ const tmp=fs.mkdtempSync(path.join(cache,'x-'));const want=[`${NAME}/bin/ffmpeg.exe`,`${NAME}/bin/ffprobe.exe`,`${NAME}/LICENSE.txt`];try{execFileSync('unzip',['-q','-o',zip,...want,'-d',tmp]);}catch(e){if(e.code!=='ENOENT')throw e;/* no unzip (Windows runners): bsdtar reads zip */execFileSync('tar',['-xf',zip,'-C',tmp,...want]);}
  fs.mkdirSync(out,{recursive:true});
  for(const f of ['ffmpeg.exe','ffprobe.exe'])fs.copyFileSync(path.join(tmp,NAME,'bin',f),path.join(out,f));
  fs.copyFileSync(path.join(tmp,NAME,'LICENSE.txt'),path.join(out,'LICENSE.txt'));
