@@ -28,13 +28,13 @@ const IDS=['toggleHct','toggleOutline','toggleMask','fitFrame','autoZoom','pathw
   'runBtn','pauseBtn','recoverGaps','connectGaps','reviewNextIssue','exportXlsx','exportPdf','exportPoints','exportBodyCsv',
   'videoQueue','prevVideo','nextVideo','videoPosition','runVideoBatch','stopVideoBatch','reviewNextVideo','exportVideoBatch',
   'analysisResults','bodyAnalysisResults','frameNum','frameTotal','fileLabel','viewNote','workspaceNotice','seedHint','calibHint','kfHint'];
-type View={c:Record<string,Snap>;edit:Record<string,Snap>;pointer:string;pending:boolean;landmark:string|null;loaded:boolean;stage:string;hint:string};
+type View={gaps:number;c:Record<string,Snap>;edit:Record<string,Snap>;pointer:string;pending:boolean;landmark:string|null;loaded:boolean;stage:string;hint:string};
 function snapshot():View{
   const c:Record<string,Snap>={};for(const id of IDS)c[id]=read($(id));
   const edit:Record<string,Snap>={};for(const k of ['trim','split','crop','rotate','flip'])edit[k]=read(document.querySelector(editSel(k)));
   const s=(window.__wormez?.state||{}) as {pointerMode?:string;pendingAnchor?:unknown;landmarkMode?:string|null;loaded?:boolean;workspaceStage?:string};
   const hint=[...document.querySelectorAll('.hint-banner')].find(b=>!b.classList.contains('hide'))?.textContent?.trim()||'';
-  return {c,edit,pointer:s.pointerMode||'navigate',pending:!!s.pendingAnchor,landmark:s.landmarkMode||null,loaded:!!s.loaded,stage:s.workspaceStage||'videos',hint};
+  return {gaps:gapCount(),c,edit,pointer:s.pointerMode||'navigate',pending:!!s.pendingAnchor,landmark:s.landmarkMode||null,loaded:!!s.loaded,stage:s.workspaceStage||'videos',hint};
 }
 function useLegacy():View{
   const [v,setV]=useState(snapshot);
@@ -142,7 +142,7 @@ function TopBar({v,p}:{v:View;p:ChromeProps}){
         <Group label="Frames"><Btn v={v} id="markUnavailableStart" icon="fa-ban" label={v.c.markUnavailableStart?.text||'Mark Unavailable'}/><Btn v={v} id="rescanClip" icon="fa-sync" label="Rescan Clip" keep="Load a clip first"/></Group>
         <Group label="Body Points"><Btn v={v} id="headBtn" icon="box:H" label="Edit Head" className="hct-h"/><Btn v={v} id="centerBtn" icon="box:C" label="Edit Center" className="hct-c"/><Btn v={v} id="tailBtn" icon="box:T" label="Edit Tail" className="hct-t"/><Btn v={v} id="approveHead" icon="fa-check" label="Approve Head"/><Btn v={v} id="rejectHead" icon="fa-exchange-alt" label="Other End"/></Group></>}
       {tab==='Analyze'&&<><Group label="Run"><RunControls v={v}/></Group>
-        <Group label={'Gaps'+(gapCount()?` · ${gapCount()}`:'')}><GapChoice v={v}/></Group>
+        <Group label={'Gaps'+(v.gaps?` · ${v.gaps}`:'')}><GapChoice v={v}/></Group>
         <Group label="Review"><Btn v={v} id="reviewNextIssue" icon="fa-flag" label="Next Issue" keep="Available when tracked frames need review"/></Group></>}
       {tab==='Export'&&<><Group label="Movement"><Btn v={v} id="exportXlsx" icon="fa-file-excel" label="Excel"/><Btn v={v} id="exportPdf" icon="fa-file-pdf" label="PDF Report"/><Btn v={v} id="exportPoints" icon="fa-file-csv" label="Points CSV"/></Group>
         <Group label="Body">{v.c.bodyAnalysisResults&&!v.c.bodyAnalysisResults.hidden?<Btn v={v} id="exportBodyCsv" icon="fa-file-csv" label="Body CSV"/>:<button type="button" className="rb" disabled title="Available after body analysis"><i className="fas fa-file-csv" aria-hidden="true"/><span>Body CSV</span></button>}</Group>
@@ -182,10 +182,12 @@ function RunControls({v}:{v:View}){
 /* Analyze › Gaps: pick Recover or Connect, read what it does, then Apply. Nothing runs until Apply. */
 const gapCount=()=>{try{const w=window as unknown as {__wormez?:{state:{track:unknown[]}};WormTracker?:{intervals:(t:unknown[])=>unknown[]}};return w.__wormez&&w.WormTracker?w.WormTracker.intervals(w.__wormez.state.track).length:0;}catch{return 0;}};
 function GapChoice({v}:{v:View}){
-  const [choice,setChoice]=useState<'recoverGaps'|'connectGaps'|null>(null),rec=v.c.recoverGaps,con=v.c.connectGaps,n=gapCount();
+  const [choice,setChoice]=useState<'recoverGaps'|'connectGaps'|null>(null),rec=v.c.recoverGaps,con=v.c.connectGaps,n=v.gaps;
   const opts=[{id:'recoverGaps' as const,icon:'fa-search',label:'Recover Gaps',s:rec,tip:'The motion model re-checks each gap and fills in only what it can verify.'},{id:'connectGaps' as const,icon:'fa-link',label:'Connect Gaps',s:con,tip:'Joins the remaining gaps with straight-line estimates. Estimates are excluded from verified totals.'}];
-  const sel=opts.find(o=>o.id===choice&&!o.s?.disabled);
-  return <><div className="rb-choice" role="radiogroup" aria-label="Gap handling">{opts.map(o=><button key={o.id} type="button" role="radio" aria-checked={choice===o.id} className={'rb'+(choice===o.id?' on':'')} disabled={!!o.s?.disabled} title={o.s?.disabled?(o.id==='recoverGaps'?'Available after analysis when gaps remain':'Gaps are already connected'):o.tip} onClick={()=>setChoice(o.id)}><i className={'fas '+o.icon} aria-hidden="true"/><span>{o.label}</span></button>)}</div>
+  const available=(s:Snap|undefined)=>n>0&&!!s&&!s.disabled&&!s.hidden;
+  const sel=opts.find(o=>o.id===choice&&available(o.s));
+  useEffect(()=>{if(choice&&!sel)setChoice(null);},[choice,sel]);
+  return <><div className="rb-choice" role="radiogroup" aria-label="Gap handling">{opts.map(o=><button key={o.id} type="button" role="radio" aria-checked={choice===o.id} className={'rb'+(sel?.id===o.id?' on':'')} disabled={!available(o.s)} title={o.s?.disabled?(o.id==='recoverGaps'?'Available after analysis when gaps remain':'Gaps are already connected'):o.tip} onClick={()=>setChoice(o.id)}><i className={'fas '+o.icon} aria-hidden="true"/><span>{o.label}</span></button>)}</div>
     <div className="rb-message rb-gap-note">{sel?<><strong>{sel.label}{n?` · ${n} gap${n===1?'':'s'}`:''}</strong><p>{sel.tip}</p></>:<p>{n?`${n} gap${n===1?'':'s'} in the track. Choose how to handle them, then Apply.`:'No gaps to handle.'}</p>}</div>
     <Disc icon="fa-check" label="Apply" disabled={!sel} onClick={()=>{if(sel){click(sel.id);setChoice(null);}}}/></>;
 }

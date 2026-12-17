@@ -2618,7 +2618,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     for(const k of ['fps','larvaLen','larvaWidth','smoothWin','statThresh','turnThresh','maxStepBL'])if(Number.isFinite(r[k])&&(k==='fps'?r[k]>=1:r[k]>=0))S[k]=r[k];
     S.headSeeds=r.headSeeds||[];S.tailSeeds=r.tailSeeds||[];if(r.boundaryFrames)S.boundaryFrames=r.boundaryFrames;
     els.fpsIn.value=S.fps;for(const [id,k,factor]of [['smooth','smoothWin',1],['statThresh','statThresh',100],['turnThresh','turnThresh',1],['maxStep','maxStepBL',100]])$(id).value=S[k]*factor;els.smoothVal.textContent=S.smoothWin;els.statVal.textContent=S.statThresh.toFixed(2);els.turnVal.textContent=S.turnThresh;els.maxStepVal.textContent=S.maxStepBL.toFixed(2);syncScale();updateCalibNote();
-    S.track=r.track;S.keyframes=r.keyframes;S.unavailable=r.unavailable||[];restoreFitMetadata(r.fitMeta);S.analysisResult=r.analysisResult||null;S.workspaceStage=r.analysisResult?'results':'analyze';S.manualFallbackEnabled=!!r.manualFallbackEnabled;S.tapirStats=r.tapirStats||null;S.proposalReviewIndex=S.proposals.length;$('anchorReview').hidden=true;setWorkflow('results','Restored saved analysis from '+new Date(r.saved).toLocaleString()+'. Re-analyze to run it again.');
+    S.track=completeTrack(r.track||[]);S.keyframes=r.keyframes;S.unavailable=r.unavailable||[];restoreFitMetadata(r.fitMeta);S.analysisResult=r.analysisResult||null;S.workspaceStage=r.analysisResult?'results':'analyze';S.manualFallbackEnabled=!!r.manualFallbackEnabled;S.tapirStats=r.tapirStats||null;S.proposalReviewIndex=S.proposals.length;$('anchorReview').hidden=true;setWorkflow('results','Restored saved analysis from '+new Date(r.saved).toLocaleString()+'. Re-analyze to run it again.');
     recompute();showReview();renderKeyframes();renderProposals();const ok=S.track.length>1;els.exportXlsx.disabled=els.exportPdf.disabled=els.exportPoints.disabled=!ok;
     els.pointsCount.textContent=S.track.length;els.trackerState.textContent=`${Math.round((S.metrics?.coverage||0)*100)}% accepted`;els.runBtn.textContent='Re-analyze';setStatus('idle','Saved results restored.');transport();previewFrame();}catch(e){console.warn('Result restore failed',e);}}
   function reanalysisRange(frame){
@@ -3058,12 +3058,12 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     $('connectGaps').title='Straight-line estimates only; verified measurements stay unchanged';
   }
   $('connectGaps').onclick=()=>{
-    if(S.running)return;
+    if(S.running||S.manualFallbackEnabled||!T.intervals(S.track).length)return;
     remember('connect remaining gaps');S.manualFallbackEnabled=true;recompute();renderKeyframes();showReview();saveResult();
     setStatus('idle','Remaining gaps connected as estimates. Estimates are excluded from verified totals.');
   };
   $('recoverGaps').onclick=async()=>{
-    if(S.running||!S.track.length)return;
+    if(S.running||!S.track.length||!T.intervals(S.track).length)return;
     if(S.pendingAnchor)cancelPendingAnchor();
     pauseVideo();resetAreaView();S.manualFallbackEnabled=false;S.jobId++;
     const job=new T.Job();job.id=S.jobId;job.clipId=S.clipId;job.kind='tapir';job.started=Date.now();job.pausedMs=0;job.processed=0;job.expectedUnits=0;
@@ -3135,7 +3135,19 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     }
     return {get stats(){return {...current.stats,sharedPeakFrames:decodedFrameCache?.peak||0,sharedLimitFrames:decodedFrameCache?.limit||0};},async prepare(frame,owner){try{return await current.prepare(frame,owner);}catch(e){fallback(e,owner);return current.prepare(frame,owner);}},async read(frame,owner,region){try{return await current.read(frame,owner,region);}catch(e){fallback(e,owner);return current.read(frame,owner,region);}},dispose(){closed=true;current.dispose();}};
   }
+  // Every frame of the clip must have a track entry: frames no analysis reached are uncertain,
+  // so they count as gaps instead of silently disappearing from review.
+  const NOT_ANALYZED='This frame has not been analyzed yet.';
+  function completeTrack(track){
+    if(!(S.totalFrames>0))return track;
+    const byFrame=new Map(track.map(p=>[p.frame,p]));
+    return Array.from({length:S.totalFrames},(_,frame)=>byFrame.get(frame)||{frame,x:0,y:0,status:'uncertain',reason:NOT_ANALYZED});
+  }
+  const trackComplete=()=>S.track.length===S.totalFrames&&!S.track.some(p=>p.reason===NOT_ANALYZED);
   async function runVerification(range=null,automatic=false,restoredProposal=null) {
+    // An anchor edit must not shrink a whole-clip analysis into a partial one.
+    const fullRunActive=S.running&&!!activeJob&&S.lastVerificationRange?.start===0&&S.lastVerificationRange?.end===S.totalFrames-1;
+    if(range&&(fullRunActive||!trackComplete()))range=null;
     resetAreaView();
     cancelTracking();pauseVideo();
     if(S.pendingAnchor||S.reviewAdjustingFrame!=null)cancelPendingAnchor(false);
@@ -3241,7 +3253,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       // Model recovery is a separate user-started stage, never part of OpenCV analysis.
       points=T.fiveFrameConsistency(points,S.larvaLen);
       await job.checkpoint();
-      S.track=[...S.track.filter(p=>p.frame<start||p.frame>end),...points].sort((a,b)=>a.frame-b.frame);
+      S.track=completeTrack([...S.track.filter(p=>p.frame<start||p.frame>end),...points].sort((a,b)=>a.frame-b.frame));
       job.stageStart=job.stageEnd=null;progress(job,'Checking landmarks',end);
       for(const p of points){
         if(p.status==='manual'){if(p.anatomy)p.anatomy.center={x:p.x,y:p.y};}
