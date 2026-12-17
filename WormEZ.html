@@ -2618,7 +2618,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     for(const k of ['fps','larvaLen','larvaWidth','smoothWin','statThresh','turnThresh','maxStepBL'])if(Number.isFinite(r[k])&&(k==='fps'?r[k]>=1:r[k]>=0))S[k]=r[k];
     S.headSeeds=r.headSeeds||[];S.tailSeeds=r.tailSeeds||[];if(r.boundaryFrames)S.boundaryFrames=r.boundaryFrames;
     els.fpsIn.value=S.fps;for(const [id,k,factor]of [['smooth','smoothWin',1],['statThresh','statThresh',100],['turnThresh','turnThresh',1],['maxStep','maxStepBL',100]])$(id).value=S[k]*factor;els.smoothVal.textContent=S.smoothWin;els.statVal.textContent=S.statThresh.toFixed(2);els.turnVal.textContent=S.turnThresh;els.maxStepVal.textContent=S.maxStepBL.toFixed(2);syncScale();updateCalibNote();
-    S.track=r.track;S.keyframes=r.keyframes;S.unavailable=r.unavailable||[];restoreFitMetadata(r.fitMeta);S.analysisResult=r.analysisResult||null;S.workspaceStage=r.analysisResult?'results':'analyze';S.manualFallbackEnabled=!!r.manualFallbackEnabled;S.tapirStats=r.tapirStats||null;S.proposalReviewIndex=S.proposals.length;$('anchorReview').hidden=true;setWorkflow('results','Restored saved analysis from '+new Date(r.saved).toLocaleString()+'. Re-analyze to run it again.');
+    S.track=completeTrack(r.track||[]);S.keyframes=r.keyframes;S.unavailable=r.unavailable||[];restoreFitMetadata(r.fitMeta);S.analysisResult=r.analysisResult||null;S.workspaceStage=r.analysisResult?'results':'analyze';S.manualFallbackEnabled=!!r.manualFallbackEnabled;S.tapirStats=r.tapirStats||null;S.proposalReviewIndex=S.proposals.length;$('anchorReview').hidden=true;setWorkflow('results','Restored saved analysis from '+new Date(r.saved).toLocaleString()+'. Re-analyze to run it again.');
     recompute();showReview();renderKeyframes();renderProposals();const ok=S.track.length>1;els.exportXlsx.disabled=els.exportPdf.disabled=els.exportPoints.disabled=!ok;
     els.pointsCount.textContent=S.track.length;els.trackerState.textContent=`${Math.round((S.metrics?.coverage||0)*100)}% accepted`;els.runBtn.textContent='Re-analyze';setStatus('idle','Saved results restored.');transport();previewFrame();}catch(e){console.warn('Result restore failed',e);}}
   function reanalysisRange(frame){
@@ -3058,12 +3058,12 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     $('connectGaps').title='Straight-line estimates only; verified measurements stay unchanged';
   }
   $('connectGaps').onclick=()=>{
-    if(S.running)return;
+    if(S.running||S.manualFallbackEnabled||!T.intervals(S.track).length)return;
     remember('connect remaining gaps');S.manualFallbackEnabled=true;recompute();renderKeyframes();showReview();saveResult();
     setStatus('idle','Remaining gaps connected as estimates. Estimates are excluded from verified totals.');
   };
   $('recoverGaps').onclick=async()=>{
-    if(S.running||!S.track.length)return;
+    if(S.running||!S.track.length||!T.intervals(S.track).length)return;
     if(S.pendingAnchor)cancelPendingAnchor();
     pauseVideo();resetAreaView();S.manualFallbackEnabled=false;S.jobId++;
     const job=new T.Job();job.id=S.jobId;job.clipId=S.clipId;job.kind='tapir';job.started=Date.now();job.pausedMs=0;job.processed=0;job.expectedUnits=0;
@@ -3135,7 +3135,19 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
     }
     return {get stats(){return {...current.stats,sharedPeakFrames:decodedFrameCache?.peak||0,sharedLimitFrames:decodedFrameCache?.limit||0};},async prepare(frame,owner){try{return await current.prepare(frame,owner);}catch(e){fallback(e,owner);return current.prepare(frame,owner);}},async read(frame,owner,region){try{return await current.read(frame,owner,region);}catch(e){fallback(e,owner);return current.read(frame,owner,region);}},dispose(){closed=true;current.dispose();}};
   }
+  // Every frame of the clip must have a track entry: frames no analysis reached are uncertain,
+  // so they count as gaps instead of silently disappearing from review.
+  const NOT_ANALYZED='This frame has not been analyzed yet.';
+  function completeTrack(track){
+    if(!(S.totalFrames>0))return track;
+    const byFrame=new Map(track.map(p=>[p.frame,p]));
+    return Array.from({length:S.totalFrames},(_,frame)=>byFrame.get(frame)||{frame,x:0,y:0,status:'uncertain',reason:NOT_ANALYZED});
+  }
+  const trackComplete=()=>S.track.length===S.totalFrames&&!S.track.some(p=>p.reason===NOT_ANALYZED);
   async function runVerification(range=null,automatic=false,restoredProposal=null) {
+    // An anchor edit must not shrink a whole-clip analysis into a partial one.
+    const fullRunActive=S.running&&!!activeJob&&S.lastVerificationRange?.start===0&&S.lastVerificationRange?.end===S.totalFrames-1;
+    if(range&&(fullRunActive||!trackComplete()))range=null;
     resetAreaView();
     cancelTracking();pauseVideo();
     if(S.pendingAnchor||S.reviewAdjustingFrame!=null)cancelPendingAnchor(false);
@@ -3241,7 +3253,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
       // Model recovery is a separate user-started stage, never part of OpenCV analysis.
       points=T.fiveFrameConsistency(points,S.larvaLen);
       await job.checkpoint();
-      S.track=[...S.track.filter(p=>p.frame<start||p.frame>end),...points].sort((a,b)=>a.frame-b.frame);
+      S.track=completeTrack([...S.track.filter(p=>p.frame<start||p.frame>end),...points].sort((a,b)=>a.frame-b.frame));
       job.stageStart=job.stageEnd=null;progress(job,'Checking landmarks',end);
       for(const p of points){
         if(p.status==='manual'){if(p.anatomy)p.anatomy.center={x:p.x,y:p.y};}
@@ -3534,7 +3546,7 @@ setTimeout(function(){d.classList.remove('ui-booting')},10000);})();
   function restoreFitMetadata(meta,retainRevision=true){captureFit(meta?.complete!==false,retainRevision?meta?.revision:null);if(meta?.settingsKey)S.fitArtifact.settingsKey=meta.settingsKey;}
   function relabelFit(){const analyzed=!!S.analysisResult;orientTrack();captureFit(S.fitArtifact?.complete!==false);recompute();showReview();saveResult();if(analyzed)window.__wormez.workspace?.calculate(false);}
   function workspaceSnapshot(){if(!S.loaded)return null;return structuredClone({...resultSnapshot(),...Object.fromEntries(historyFields.map(k=>[k,S[k]])),reference,ready:boundaryReady(),totalFrames:S.totalFrames,proposals:S.proposals,proposalReviewIndex:S.proposalReviewIndex,undo:undoStack,redo:redoStack,workspaceStage:S.workspaceStage,analysisChoices:S.analysisChoices});}
-  function restoreWorkspaceSession(data){for(const k of historyFields)if(k in data)S[k]=structuredClone(data[k]);reference=structuredClone(data.reference);S.analysisChoices={movement:true,bending:true,curvature:true};S.proposals=structuredClone(data.proposals||[]);S.proposalReviewIndex=data.proposalReviewIndex||0;undoStack.splice(0,undoStack.length,...(data.undo||[]));redoStack.splice(0,redoStack.length,...(data.redo||[]));if(S.track.length)restoreFitMetadata(data.fitMeta);S.analysisResult=data.analysisResult||null;S.workspaceStage=data.workspaceStage||(S.track.length?'analyze':'setup');S.running=S.preparing=false;setWorkflow(S.track.length?'results':boundaryReady()?'ready':'reviewingBoundary','Restored video setup.');S.workspaceStage=data.workspaceStage||(S.track.length?'analyze':'setup');els.fpsIn.value=S.fps;els.scrubber.max=S.totalFrames-1;els.frameTotal.textContent=S.totalFrames-1;syncScale();renderKeyframes();renderProposals();transport();recompute();showReview();seekToFrame(S.currentFrame||0);}
+  function restoreWorkspaceSession(data){for(const k of historyFields)if(k in data)S[k]=structuredClone(data[k]);reference=structuredClone(data.reference);S.analysisChoices={movement:true,bending:true,curvature:true};S.proposals=structuredClone(data.proposals||[]);S.proposalReviewIndex=data.proposalReviewIndex||0;undoStack.splice(0,undoStack.length,...(data.undo||[]));redoStack.splice(0,redoStack.length,...(data.redo||[]));if(S.track.length)restoreFitMetadata(data.fitMeta);S.analysisResult=data.analysisResult||null;S.workspaceStage=data.workspaceStage||(S.track.length?'analyze':'setup');S.running=S.preparing=false;$('analysisProgress').hidden=$('analysisCurtain').hidden=true;setWorkflow(S.track.length?'results':boundaryReady()?'ready':'reviewingBoundary','Restored video setup.');S.workspaceStage=data.workspaceStage||(S.track.length?'analyze':'setup');els.fpsIn.value=S.fps;els.scrubber.max=S.totalFrames-1;els.frameTotal.textContent=S.totalFrames-1;syncScale();renderKeyframes();renderProposals();transport();recompute();showReview();seekToFrame(S.currentFrame||0);}
   window.__wormez = { redraw:()=>redrawOverlay(), actions:{setAnalysisPaused,stopAnalysis,resetSession,acceptReviewAnchor,confirmPendingAnchor,cancelPendingAnchor,nextProposalReview},getPlaybackState:()=>({playing:playback,seeking:video.seeking}),getHistoryState:()=>({undo:undoStack.length,redo:redoStack.length}),historyList,historyGo,baseName,fitSettingsKey,captureFit,workspaceSnapshot,restoreWorkspaceSession,boundaryReady,getFit:()=>S.fitArtifact,saveResult,clearDecodedCache,buildPointsCsv,buildEvidenceCsv,saveFile:save,seekToFrame,cancelTracking,orientTrack,async discoverIndividuals(){const job=new T.Job();job.id=++S.jobId;job.clipId=S.clipId;activeJob=job;S.running=true;setWorkflow('analyzing','Finding individual worms.');transport();try{return await discoverMultipleWorms(job,(await runtime()).cv);}finally{if(activeJob===job){activeJob=null;S.running=false;setWorkflow('reviewingBoundary','Review visible boundaries for each selected worm.');transport();}}},async openWorkspaceFile(file,session){if(file.native){const owner=sourceIntent.begin();let result=file;if(!/\.(mp4|mov|m4v|webm)$/i.test(file.name))result=await window.wormezDesktop.convertVideo(file.path);if(!sourceIntent.current(owner))throw new Error('Video selection changed.');loadNativeVideo(result,false,session);}else loadFile(file,false,session);},async fitBody(){if(!boundaryReady())throw new Error('Approve the visible start and end first.');const owner=S.clipId,run=startAnalysis(S.fitArtifact?.complete&&S.fitArtifact.settingsKey===fitSettingsKey()?reanalysisRange(S.currentFrame):null),job=activeJob;await run;if(owner!==S.clipId||(job?.cancelled&&S.workflowPhase!=='error')){const error=new Error('Analysis was cancelled.');error.code='cancelled';throw error;}if(!S.fitArtifact?.complete||S.workflowPhase==='error')throw new Error(S.errors.at(-1)?.message||'Body fitting did not finish.');return S.fitArtifact;},
  get areaDiagnostics(){return{scans:areaView.scans,samples:areaView.samples.length,pending:areaView.scanning};}, refreshReview:showReview, buildSeries, buildXlsxBlob, buildPdfBlob, buildCharts, recompute, state:S, runVerification, correctAnchor, deleteAnchor, doReset, runtime, get job(){return activeJob;},get workerPool(){return{threads:passWorkers.pool.length,states:passWorkers.pool.reduce((n,w)=>n+w.active,0),pending:passWorkers.pool.reduce((n,w)=>n+w.pending.size,0)}} };
 

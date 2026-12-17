@@ -2,6 +2,7 @@ const {contextBridge,ipcRenderer,webUtils}=require('electron');
 contextBridge.exposeInMainWorld('wormezDesktop',{
   downloadUpdate:()=>ipcRenderer.invoke('wormez:update-download'),
   installUpdate:()=>ipcRenderer.invoke('wormez:update-install'),
+  checkUpdates:()=>ipcRenderer.invoke('wormez:update-check'),
   onUpdate:fn=>{const l=(_e,v)=>fn(v);ipcRenderer.on('wormez:update',l);return()=>ipcRenderer.removeListener('wormez:update',l);},
   build:'1.4.2+20261216',
   platform:process.platform,
