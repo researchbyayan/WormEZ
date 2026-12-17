@@ -142,3 +142,8 @@ footer .wm.foot { margin-bottom: 0; }
 /* Headings in the wordmark serif */
 .hero h1, .head h2, .cta h2, .card h3, .steps h3 { font-family: ui-serif, "New York", "Iowan Old Style", Georgia, serif; font-style: italic; font-weight: 500; letter-spacing: -.01em; }
 .hero h1 { font-weight: 600; }
+/* Tagline box sized to sit under the wordmark */
+.brand { gap: 3px; }
+.brand .wm { font-size: 34px; }
+.tagline { font-size: 6.6px; letter-spacing: .07em; padding: 1px 4px; border-radius: 2px; }
+footer .brand .wm.foot { font-size: 30px; }
