@@ -60,10 +60,35 @@ function Wordmark({className=''}:{className?:string}){
   return <span className={'wordmark '+className} role="img" aria-label="WormEZ"><span aria-hidden="true">Worm</span><i className="ez-glyph" aria-hidden="true" /></span>;
 }
 
+type UpdateCheck={status:'available'|'current'|'downloading'|'error'|'unavailable';version?:string};
+const UPDATE_MESSAGES:Record<UpdateCheck['status'],(v?:string)=>string>={
+  available:v=>`WormEZ ${v} is available. Use the update card to download it.`,
+  current:()=>'WormEZ is up to date.',
+  downloading:v=>`WormEZ ${v||''} is already downloading.`.replace('  ',' '),
+  error:()=>'Could not check for updates. Check your internet connection and try again.',
+  unavailable:()=>'Updates are only available in the installed app.'
+};
+function UpdateCheckRow(){
+  const desktop=(window as unknown as {wormezDesktop?:{checkUpdates?:()=>Promise<UpdateCheck>}}).wormezDesktop;
+  const [checking,setChecking]=useState(false),[message,setMessage]=useState('');
+  if(!desktop?.checkUpdates)return null;
+  const run=async()=>{
+    setChecking(true);setMessage('');
+    try{const r=await desktop.checkUpdates!();setMessage(UPDATE_MESSAGES[r?.status]?.(r?.version)||UPDATE_MESSAGES.error());}
+    catch{setMessage(UPDATE_MESSAGES.error());}
+    finally{setChecking(false);}
+  };
+  return <div className="about-group about-updates"><h3>Updates</h3>
+    <button type="button" className="btn" disabled={checking} onClick={()=>void run()}><i className={'fas '+(checking?'fa-spinner fa-spin':'fa-sync-alt')} aria-hidden="true" /> {checking?'Checking…':'Check for updates'}</button>
+    {message&&<p role="status">{message}</p>}
+  </div>;
+}
+
 function AboutSection(){
   const version=String(window.WORMEZ_BUILD||'development').split('+')[0];
   return <div className="about-panel">
     <div className="about-heading"><div className="app-identity about-identity"><strong className="app-wordmark"><Wordmark /></strong><span className="app-tagline">Larval motion analysis</span></div><span className="about-version">Version {version}</span></div>
+    <UpdateCheckRow />
     <div className="about-group"><h3>Developed by</h3><strong>Mohammed Ayan Mahmood</strong></div>
     <div className="about-group"><h3>Research mentors</h3>
       <a href="https://www.truman.edu/faculty-staff/kafi/" target="_blank" rel="noopener noreferrer"><span><strong>Dr. Abu S. Mahfujur (Kafi) Rahman</strong><small>Computer science · Truman State University</small></span><i className="fas fa-external-link-alt" aria-hidden="true" /></a>

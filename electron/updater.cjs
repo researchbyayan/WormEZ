@@ -16,14 +16,26 @@ function createUpdater({app,shell,releaseInfo,send,fetchImpl=fetch}){
   auto.on('error',()=>{if(busy){busy=false;send({state:'error',version:pending?.version});}});
  }
  async function lastShown(){try{return JSON.parse(await fs.readFile(file,'utf8')).at||0;}catch{return 0;}}
+ async function query(){
+  if(auto){const result=await auto.checkForUpdates();if(!result?.isUpdateAvailable)return null;return {version:result.updateInfo.version};}
+  const result=await releaseInfo.updates();return result.status==='available'?result:null;
+ }
+ async function offer(found){
+  pending=found;
+  await fs.writeFile(file,JSON.stringify({at:Date.now(),version:found.version}));
+  send({state:'available',version:found.version});
+ }
  async function check(){
   if(!app.isPackaged||pending||Date.now()-await lastShown()<WEEK)return;
-  try{
-   if(auto){const result=await auto.checkForUpdates();if(!result?.isUpdateAvailable)return;pending={version:result.updateInfo.version};}
-   else{const result=await releaseInfo.updates();if(result.status!=='available')return;pending=result;}
-   await fs.writeFile(file,JSON.stringify({at:Date.now(),version:pending.version}));
-   send({state:'available',version:pending.version});
-  }catch{}
+  try{const found=await query();if(found)await offer(found);}catch{}
+ }
+ // Manual check from Settings: skips the weekly wait and reports the outcome.
+ async function checkNow(){
+  if(!app.isPackaged)return {status:'unavailable'};
+  if(busy)return {status:'downloading',version:pending?.version};
+  if(pending){send({state:'available',version:pending.version});return {status:'available',version:pending.version};}
+  try{const found=await query();if(!found)return {status:'current'};await offer(found);return {status:'available',version:found.version};}
+  catch{return {status:'error'};}
  }
  async function downloadDmg(){
   const target=path.join(app.getPath('downloads'),path.basename(new URL(pending.url).pathname));
@@ -38,6 +50,7 @@ function createUpdater({app,shell,releaseInfo,send,fetchImpl=fetch}){
  }
  return {
   check,
+  checkNow,
   start(){setTimeout(check,10000).unref?.();setInterval(check,6*3600e3).unref?.();},
   async download(){
    if(!pending||busy)return;busy=true;send({state:'downloading',version:pending.version,percent:0});

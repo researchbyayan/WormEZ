@@ -187,6 +187,7 @@ const releaseInfo=require('./release-info.cjs').createReleaseInfo({app});
 const updater=require('./updater.cjs').createUpdater({app,shell,releaseInfo,send:value=>{for(const w of BrowserWindow.getAllWindows())if(!w.isDestroyed())w.webContents.send('wormez:update',value);}});
 ipcMain.handle('wormez:update-download',()=>updater.download());
 ipcMain.handle('wormez:update-install',()=>updater.install());
+ipcMain.handle('wormez:update-check',()=>updater.checkNow());
 
 app.whenReady().then(() => {
   updater.start();
