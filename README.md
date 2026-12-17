@@ -1,4 +1,4 @@
-<p align="center"><img src="lib/wormez-mark.svg" alt="" width="96"></p>
+<p align="center"><img src="assets/readme/wormez-icon.png" alt="WormEZ" width="128"></p>
 
 <h1 align="center">WormEZ</h1>
 

@@ -147,3 +147,8 @@ footer .wm.foot { margin-bottom: 0; }
 .brand .wm { font-size: 34px; }
 .tagline { font-size: 6.6px; letter-spacing: .07em; padding: 1px 4px; border-radius: 2px; }
 footer .brand .wm.foot { font-size: 30px; }
+/* Match the app ribbon exactly: wordmark 30px, tagline 9px box just under it */
+.brand { gap: 6px; }
+.brand .wm { font-size: 30px; font-weight: 500; letter-spacing: -.02em; }
+.tagline { font: 400 9px/1.3 var(--font); letter-spacing: .025em; text-transform: uppercase; padding: 2px 3px; border: 1px solid #c9c3b6; border-radius: 4px; color: #7c8279; }
+footer .brand .wm.foot { font-size: 30px; }
